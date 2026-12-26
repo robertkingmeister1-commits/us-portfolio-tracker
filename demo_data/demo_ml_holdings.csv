@@ -1,0 +1,11 @@
+"Exported on: 08/10/2026 04:00 PM ET"
+"Selected Accounts: Traditional IRA (DEMO-ML-IRA-1001), Joint CMA (DEMO-ML-JOINT-9001)"
+
+Account,Symbol,Description,Quantity,Price,Day's Price $ Chg,Value,Unit Cost,Cost Basis,Unrealized Gain/Loss $,Unrealized Gain/Loss %
+Traditional IRA (DEMO-ML-IRA-1001),VOO,Vanguard S&P 500 ETF,25,$545.00,$2.10,"$13,625.00",$472.00,"$11,800.00","$1,825.00",15.47%
+Traditional IRA (DEMO-ML-IRA-1001),MSFT,Microsoft Corp,12,$455.00,$3.40,"$5,460.00",$410.00,"$4,920.00",$540.00,10.98%
+Traditional IRA (DEMO-ML-IRA-1001),Cash Balance,ML Bank Deposit Program,--,$1.00,$0.00,"$2,450.00",$1.00,"$2,450.00",$0.00,0.00%
+Joint CMA (DEMO-ML-JOINT-9001),VTI,Vanguard Total Stock Market ETF,30,$298.00,$1.15,"$8,940.00",$265.00,"$7,950.00",$990.00,12.45%
+Joint CMA (DEMO-ML-JOINT-9001),JNJ,Johnson & Johnson,20,$154.00,($0.85),"$3,080.00",$162.50,"$3,250.00",($170.00),-5.23%
+Joint CMA (DEMO-ML-JOINT-9001),Cash Balance,ML Bank Deposit Program,--,$1.00,$0.00,"$1,200.00",$1.00,"$1,200.00",$0.00,0.00%
+Total,,,87,,,"$34,755.00",,"$31,570.00","$3,185.00",10.09%

@@ -1,0 +1,7 @@
+Account,Symbol,Name,Asset Type,Quantity,Average Cost,Price,Market Value,Total Return,As Of
+Robinhood Individual (DEMO-RH-IND-4001),TSLA,"Tesla, Inc.",Equity,10,285.00,248.00,2480.00,-370.00,2026-08-10
+Robinhood Individual (DEMO-RH-IND-4001),AAPL,Apple Inc.,Equity,10,205.00,232.00,2320.00,270.00,2026-08-10
+Robinhood Individual (DEMO-RH-IND-4001),NVDA,NVIDIA Corporation,Equity,15,112.00,138.00,2070.00,390.00,2026-08-10
+Robinhood Individual (DEMO-RH-IND-4001),Cash,Uninvested Brokerage Cash,Cash,1,1150.00,1150.00,1150.00,0.00,2026-08-10
+Robinhood Crypto (DEMO-RH-CRYPTO-4002),BTC,Bitcoin,Crypto,0.06,72000.00,88500.00,5310.00,990.00,2026-08-10
+Robinhood Crypto (DEMO-RH-CRYPTO-4002),ETH,Ethereum,Crypto,1.2,3250.00,2800.00,3360.00,-540.00,2026-08-10

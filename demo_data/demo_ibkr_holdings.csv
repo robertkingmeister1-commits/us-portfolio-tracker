@@ -1,0 +1,15 @@
+Statement,Header,Field Name,Field Value
+Statement,Data,BrokerName,Interactive Brokers LLC
+Statement,Data,Title,Activity Statement
+Statement,Data,Period,"August 10, 2026"
+Account Information,Header,Field Name,Field Value
+Account Information,Data,Account,DEMO-IBKR-MAR-3001
+Account Information,Data,Account Type,Individual Margin
+Open Positions,Header,DataDiscriminator,Asset Category,Currency,Symbol,Quantity,Mult,Cost Price,Cost Basis,Close Price,Value,Unrealized P/L,Code
+Open Positions,Data,Summary,Stocks,USD,AMZN,25,1,176.00,4400.00,208.00,5200.00,800.00,
+Open Positions,Data,Summary,Stocks,USD,META,8,1,525.00,4200.00,615.00,4920.00,720.00,
+Open Positions,Data,Summary,Stocks,USD,GOOGL,20,1,165.00,3300.00,188.00,3760.00,460.00,
+Open Positions,Data,Summary,Stocks,USD,BRK B,10,1,425.00,4250.00,468.00,4680.00,430.00,
+Open Positions,Data,Total,,USD,,,,,,16150.00,,18560.00,2410.00,
+Cash Report,Header,Currency Summary,Currency,Total
+Cash Report,Data,Ending Cash,USD,4200.00

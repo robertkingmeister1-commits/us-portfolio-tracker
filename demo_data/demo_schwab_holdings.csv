@@ -1,0 +1,16 @@
+"Positions for All-Accounts as of 04:00 PM ET, 08/10/2026"
+
+Individual ...DEMO-SCHWAB-IND-2001
+"Symbol","Description","Qty (Quantity)","Price","Price Chng $","Price Chng %","Mkt Val (Market Value)","Day Chng $","Cost Basis","Gain $","Gain %","Security Type"
+"AAPL","APPLE INC","30","$232.00","$1.90","0.83%","$6,960.00","$57.00","$5,700.00","$1,260.00","22.11%","Equity"
+"NVDA","NVIDIA CORP","45","$138.00","$3.10","2.30%","$6,210.00","$139.50","$4,275.00","$1,935.00","45.26%","Equity"
+"INTC","INTEL CORP","80","$22.50","-$0.45","-1.96%","$1,800.00","-$36.00","$2,880.00","-$1,080.00","-37.50%","Equity"
+"Cash & Cash Investments","--","--","--","--","--","$3,100.00","$0.00","--","--","--","Cash and Money Market"
+"Account Total","","--","--","--","--","$18,070.00","$160.50","$12,855.00","$2,115.00","16.45%",""
+
+Roth IRA ...DEMO-SCHWAB-ROTH-2002
+"Symbol","Description","Qty (Quantity)","Price","Price Chng $","Price Chng %","Mkt Val (Market Value)","Day Chng $","Cost Basis","Gain $","Gain %","Security Type"
+"QQQ","INVESCO QQQ TRUST","15","$510.00","$4.20","0.83%","$7,650.00","$63.00","$6,300.00","$1,350.00","21.43%","ETFs & Closed End Funds"
+"SCHD","SCHWAB US DIVIDEND EQUITY ETF","60","$84.00","$0.35","0.42%","$5,040.00","$21.00","$4,680.00","$360.00","7.69%","ETFs & Closed End Funds"
+"Cash & Cash Investments","--","--","--","--","--","$850.00","$0.00","--","--","--","Cash and Money Market"
+"Account Total","","--","--","--","--","$13,540.00","$84.00","$10,980.00","$1,710.00","15.57%",""

@@ -1,0 +1,2 @@
+# Pure Python standard library — zero third-party packages required!
+# Compatible with Python 3.9+ locally and on Railway.

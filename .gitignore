@@ -1,0 +1,23 @@
+# ==============================================================================
+# PRIVACY PROTECTION — NEVER COMMIT PERSONAL FINANCIAL DATA TO GIT / GITHUB
+# ==============================================================================
+# Real broker CSV exports (Merrill Edge, Charles Schwab, IBKR, Robinhood, etc.)
+holdings/
+*.csv
+!demo_data/demo_*.csv
+
+# Local tracker state, history, alerts, corrections, goals, caches & backups
+data/
+*.bak
+*.tmp
+.env
+.env.*
+
+# Python & OS artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.DS_Store
+.vscode/
+.idea/

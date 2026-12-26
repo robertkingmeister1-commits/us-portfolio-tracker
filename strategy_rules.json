@@ -1,0 +1,13 @@
+{
+  "name": "Equal-Weight Top-Momentum Rebalancer (Paper Only)",
+  "version": "1.0",
+  "disclaimer": "Paper trading simulation with virtual cash only. Real prices, fake money. Strategies can and do lose money; this is NOT investment advice.",
+  "universe_source": "Current portfolio equity & ETF tickers (excluding cash)",
+  "rebalance_frequency": "Daily (once per calendar day when evaluated)",
+  "selection_rule": "Rank holdings by 20-day price return; allocate equally across the top 5 positive-momentum holdings (min 20-day return > 0%). If fewer than 5 qualify, hold remaining allocation in virtual cash.",
+  "max_positions": 5,
+  "lookback_days": 20,
+  "min_return_pct": 0.0,
+  "max_weight_per_position": 0.25,
+  "cash_buffer_pct": 0.05
+}

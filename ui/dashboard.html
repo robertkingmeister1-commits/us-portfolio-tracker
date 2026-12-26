@@ -1,0 +1,3697 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>US Portfolio Tracker — ML · Schwab · IBKR · Robinhood</title>
+<!-- __TRACKER_BOOT__ -->
+<style>
+:root {
+  --bg: #0A0D13;
+  --surface: #141A23;
+  --surface-2: #1A2029;
+  --border: #242C38;
+  --divider: #1B222C;
+  --text: #E8EDF4;
+  --muted: #9AA7B5;
+  --faint: #6E7B8A;
+  --accent: #2F7BF6;
+  --pos: #3FD07A;
+  --neg: #FF5F56;
+  --warn: #E3B341;
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 14px;
+  --shadow: 0 1px 2px rgba(0,0,0,.4), 0 4px 16px rgba(0,0,0,.22);
+}
+
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-size: 14px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+.num, td.num, th.num, .stat-val {
+  font-variant-numeric: tabular-nums;
+}
+.pos { color: var(--pos); }
+.neg { color: var(--neg); }
+.warn { color: var(--warn); }
+.muted { color: var(--muted); }
+.faint { color: var(--faint); }
+.strong { font-weight: 600; }
+
+/* Layout shell */
+.app {
+  max-width: 1420px;
+  margin: 0 auto;
+  padding: 16px 20px 48px;
+}
+
+/* Global header */
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.brand-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.brand-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.broker-pills {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 500;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+  cursor: default;
+  white-space: nowrap;
+}
+.chip.btn {
+  cursor: pointer;
+  color: var(--text);
+  transition: background .12s, border-color .12s;
+}
+.chip.btn:hover { background: var(--surface-2); border-color: var(--faint); }
+.chip.active { border-color: var(--accent); color: var(--text); }
+.chip.warn-badge { border-color: var(--warn); color: var(--warn); }
+.chip.pos-badge { border-color: var(--pos); color: var(--pos); }
+.chip.primary { background: var(--accent); border-color: var(--accent); color: var(--text); font-weight: 600; }
+.chip.primary:hover { opacity: .92; }
+
+.status-chips {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.subbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+  font-size: 12px;
+  color: var(--faint);
+}
+.subbar-left, .subbar-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* Totals strip */
+.totals-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.strip-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  padding: 12px 14px;
+  box-shadow: var(--shadow);
+}
+.label-cap {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--faint);
+  margin-bottom: 4px;
+}
+.strip-val {
+  font-size: 20px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.strip-sub {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 2px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Banners */
+.banner {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--warn);
+  border-radius: var(--r-md);
+  padding: 10px 14px;
+  margin-bottom: 12px;
+  font-size: 13px;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.banner.info { border-left-color: var(--accent); }
+
+/* Single-line Tab Bar */
+.tabs-wrap {
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 18px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.tabs-wrap::-webkit-scrollbar { display: none; }
+.tabs {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 2px;
+  min-width: max-content;
+}
+.tab-btn {
+  appearance: none;
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  padding: 10px 9px;
+  cursor: pointer;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: color .12s, border-color .12s;
+}
+.tab-btn:hover { color: var(--text); }
+.tab-btn.active {
+  color: var(--text);
+  font-weight: 600;
+  border-bottom-color: var(--accent);
+}
+
+/* Cards & Panels */
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  padding: 16px 18px;
+  box-shadow: var(--shadow);
+  margin-bottom: 16px;
+}
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+.panel-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.grid-5 {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+}
+.cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 14px;
+}
+@media (max-width: 1080px) {
+  .grid-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .grid-3 { grid-template-columns: 1fr; }
+  .grid-2 { grid-template-columns: 1fr; }
+}
+
+/* Hero stat row */
+.hero-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  padding: 14px 16px;
+  box-shadow: var(--shadow);
+}
+.hero-val {
+  font-size: 24px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+.hero-sub {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Tables */
+.table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+th {
+  text-align: left;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--faint);
+  padding: 9px 10px;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+  user-select: none;
+}
+th.sortable { cursor: pointer; }
+th.sortable:hover { color: var(--text); }
+th.right, td.right { text-align: right; }
+td {
+  padding: 10px;
+  border-bottom: 1px solid var(--divider);
+  vertical-align: middle;
+  white-space: nowrap;
+}
+tbody tr:hover { background: var(--surface-2); }
+tfoot td {
+  font-weight: 600;
+  border-top: 1px solid var(--border);
+  border-bottom: none;
+  padding-top: 12px;
+}
+.lot-subrow td {
+  background: var(--bg);
+  color: var(--muted);
+  font-size: 12px;
+  padding: 7px 10px;
+}
+
+.sym-link {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+}
+.sym-link:hover { color: var(--accent); text-decoration: underline; }
+.sym-name {
+  display: block;
+  font-size: 12px;
+  color: var(--faint);
+  max-width: 190px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Share-of-move horizontal bar */
+.impact-row {
+  display: grid;
+  grid-template-columns: 78px 1fr 110px;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--divider);
+}
+.impact-row:last-child { border-bottom: none; }
+.bar-track {
+  height: 8px;
+  background: var(--bg);
+  border-radius: var(--r-sm);
+  overflow: hidden;
+  border: 1px solid var(--divider);
+}
+.bar-fill {
+  height: 100%;
+  border-radius: var(--r-sm);
+}
+.bar-fill.pos-bg { background: var(--pos); }
+.bar-fill.neg-bg { background: var(--neg); }
+.bar-fill.acc-bg { background: var(--accent); }
+
+/* Controls & Inputs */
+.controls-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+input[type="text"], input[type="number"], input[type="date"], select, textarea {
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  padding: 7px 10px;
+  font-family: inherit;
+  font-size: 13px;
+  outline: none;
+}
+input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+button.btn {
+  background: var(--surface-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  padding: 7px 12px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+button.btn:hover { border-color: var(--faint); }
+button.btn.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--text);
+  font-weight: 600;
+}
+button.btn.danger {
+  border-color: var(--neg);
+  color: var(--neg);
+}
+button.btn.sm { padding: 4px 9px; font-size: 12px; }
+
+/* Donut legend */
+.donut-wrap {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.donut-legend {
+  flex: 1;
+  min-width: 0;
+}
+.legend-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  padding: 3px 0;
+}
+.legend-left {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+.swatch {
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+.legend-lbl {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+}
+
+/* Footnotes & empty states */
+.footnote {
+  font-size: 12px;
+  color: var(--faint);
+  margin-top: 10px;
+  line-height: 1.5;
+}
+.empty-state {
+  padding: 20px 14px;
+  color: var(--muted);
+  font-size: 13px;
+  border: 1px dashed var(--border);
+  border-radius: var(--r-md);
+  background: var(--bg);
+}
+.badge {
+  display: inline-block;
+  padding: 2px 7px;
+  font-size: 12px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--muted);
+  font-weight: 500;
+}
+.badge.pos { color: var(--pos); border-color: var(--pos); }
+.badge.neg { color: var(--neg); border-color: var(--neg); }
+.badge.warn { color: var(--warn); border-color: var(--warn); }
+.badge.accent { color: var(--accent); border-color: var(--accent); }
+
+/* Limits two-column grid */
+.limits-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 24px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.limits-grid li { margin-bottom: 6px; }
+@media (max-width: 820px) { .limits-grid { grid-template-columns: 1fr; } }
+
+/* Collapsible account header */
+.acct-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  margin-bottom: 12px;
+  overflow: hidden;
+  box-shadow: var(--shadow);
+}
+.acct-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  cursor: pointer;
+  flex-wrap: wrap;
+}
+.acct-head:hover { background: var(--surface-2); }
+.acct-body {
+  border-top: 1px solid var(--border);
+  padding: 12px 16px;
+}
+
+/* Modal */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,.72);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 999;
+  padding: 20px;
+}
+.modal-backdrop.open { display: flex; }
+.modal {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  width: min(920px, 100%);
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 20px;
+  box-shadow: var(--shadow);
+}
+.dropzone {
+  border: 1px dashed var(--accent);
+  border-radius: var(--r-md);
+  background: var(--bg);
+  padding: 22px;
+  text-align: center;
+  cursor: pointer;
+  margin-bottom: 14px;
+}
+.dropzone:hover, .dropzone.drag { background: var(--surface-2); }
+
+/* SVG chart helpers */
+.spark-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+}
+.chart-svg-box {
+  position: relative;
+  width: 100%;
+}
+.chart-tooltip {
+  position: absolute;
+  pointer-events: none;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  padding: 6px 10px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  display: none;
+  z-index: 10;
+  white-space: nowrap;
+}
+.hidden { display: none !important; }
+code {
+  background: var(--bg);
+  border: 1px solid var(--divider);
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- GLOBAL HEADER -->
+  <header class="topbar">
+    <div class="brand-row">
+      <h1 class="brand-title">US Portfolio Tracker</h1>
+      <div class="broker-pills" id="brokerPills"></div>
+    </div>
+    <div class="status-chips">
+      <button class="chip btn" id="btnOfflineToggle" title="Toggle Live Yahoo Finance quotes vs CSV Offline mode">Live</button>
+      <span class="chip" id="chipHostMode">127.0.0.1 only</span>
+      <button class="chip btn" id="btnMaskToggle" title="Hide dollar amounts and mask account labels for screen sharing">Privacy Mask: Off</button>
+      <button class="chip btn primary" id="btnOpenImport">+ Import CSV / Corrections</button>
+    </div>
+  </header>
+
+  <div class="subbar">
+    <div class="subbar-left">
+      <span id="lblUpdated">Loading portfolio…</span>
+      <span class="chip warn-badge hidden" id="badgeStale"></span>
+      <span class="chip warn-badge hidden" id="badgeDemo">DEMO DATA</span>
+    </div>
+    <div class="subbar-right">
+      <button class="chip btn" id="btnExtHours">Extended Hours: Off</button>
+      <button class="chip btn" id="btnRefresh">Refresh now</button>
+      <span id="lblCountdown">Next refresh in 60s</span>
+    </div>
+  </div>
+
+  <!-- RECOVERY / PRIVACY / UNUSUAL MOVE BANNERS -->
+  <div id="bannersArea"></div>
+
+  <!-- GLOBAL TOTALS STRIP -->
+  <section class="totals-strip" id="totalsStrip"></section>
+
+  <!-- SINGLE-LINE TAB BAR -->
+  <nav class="tabs-wrap" aria-label="Dashboard sections">
+    <div class="tabs" id="tabBar">
+      <button class="tab-btn" data-tab="dashboard">📊 Dashboard</button>
+      <button class="tab-btn" data-tab="list">☰ List</button>
+      <button class="tab-btn" data-tab="cards">▦ Cards</button>
+      <button class="tab-btn" data-tab="accounts">🏦 Accounts</button>
+      <button class="tab-btn" data-tab="watchlist">★ Watchlist</button>
+      <button class="tab-btn" data-tab="alerts">🔔 Alerts</button>
+      <button class="tab-btn" data-tab="catalysts">📅 Catalysts</button>
+      <button class="tab-btn" data-tab="health">🎯 Health</button>
+      <button class="tab-btn" data-tab="analytics">🔬 Analytics</button>
+      <button class="tab-btn" data-tab="formulas">🧮 Formulas</button>
+      <button class="tab-btn" data-tab="strategy">🎮 Strategy Lab</button>
+      <button class="tab-btn" data-tab="laggards">⚠️ Laggards</button>
+      <button class="tab-btn" data-tab="goals">🏁 Goals</button>
+      <button class="tab-btn" data-tab="limits">🔒 Limits</button>
+    </div>
+  </nav>
+
+  <!-- TAB CONTENT CONTAINER -->
+  <main id="tabContent"></main>
+</div>
+
+<!-- CHART MODAL -->
+<div class="modal-backdrop" id="chartModal">
+  <div class="modal">
+    <div class="panel-head">
+      <div>
+        <h2 class="panel-title" id="cmTitle">Chart</h2>
+        <div class="faint" style="font-size:12px" id="cmSubtitle"></div>
+      </div>
+      <button class="btn sm" id="cmClose">Close</button>
+    </div>
+    <div class="controls-row" style="justify-content:space-between">
+      <div class="controls-row" style="margin-bottom:0" id="cmRangeChips"></div>
+      <div class="controls-row" style="margin-bottom:0">
+        <label class="faint" style="font-size:12px" for="cmCompare">Compare:</label>
+        <select id="cmCompare"></select>
+        <input type="text" id="cmCustomTicker" placeholder="Add ticker (e.g. QQQ)" style="width:140px">
+        <button class="btn sm" id="cmAddCompare">Overlay</button>
+      </div>
+    </div>
+    <div id="cmLegend" class="controls-row" style="margin-top:8px"></div>
+    <div id="cmChartBox" class="chart-svg-box" style="min-height:290px"></div>
+    <div id="cmStats" class="totals-strip" style="margin-top:12px;margin-bottom:4px"></div>
+    <div class="footnote" id="cmFootnote">Lines are rebased to 0% at the start of the selected window so relative shapes compare cleanly. Price return only (dividends not included).</div>
+  </div>
+</div>
+
+<!-- IMPORT CSV & CORRECTIONS MODAL -->
+<div class="modal-backdrop" id="importModal">
+  <div class="modal">
+    <div class="panel-head">
+      <div>
+        <h2 class="panel-title">Import US Broker CSVs &amp; Post-Export Corrections</h2>
+        <div class="faint" style="font-size:12px" id="impPrivacyNote"></div>
+      </div>
+      <button class="btn sm" id="impClose">Close</button>
+    </div>
+
+    <div class="grid-2">
+      <div>
+        <div class="label-cap">1. Drop or Select Broker CSV Exports</div>
+        <div class="controls-row">
+          <label class="faint" style="font-size:12px" for="impBrokerHint">Broker format:</label>
+          <select id="impBrokerHint">
+            <option value="">Auto-detect (Recommended)</option>
+            <option value="ml">Merrill Edge / Merrill Lynch (ml.com)</option>
+            <option value="schwab">Charles Schwab (Positions CSV)</option>
+            <option value="ibkr">Interactive Brokers (IBKR Activity / Flex CSV)</option>
+            <option value="robinhood">Robinhood (Holdings / Positions CSV)</option>
+          </select>
+          <label style="font-size:12px;color:var(--muted);display:inline-flex;align-items:center;gap:5px">
+            <input type="checkbox" id="impReplaceMode"> Replace existing holdings
+          </label>
+        </div>
+        <div class="dropzone" id="impDropzone">
+          <div class="strong" style="margin-bottom:4px">Drop one or more .csv files here, or click to browse</div>
+          <div class="faint" style="font-size:12px">Supports Merrill Edge (ml.com), Charles Schwab, IBKR, Robinhood &amp; custom CSVs</div>
+          <input type="file" id="impFileInput" accept=".csv,text/csv" multiple class="hidden">
+        </div>
+        <div id="impResultLog" class="footnote"></div>
+        <div class="controls-row" style="margin-top:12px">
+          <button class="btn sm" id="btnExportBackup">Export JSON Backup</button>
+          <button class="btn sm" id="btnUseDemo">Load 4-Broker US Demo</button>
+          <button class="btn sm danger" id="btnClearBrowserData">Clear Browser Data</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="label-cap">2. Plain-English Post-Export Corrections</div>
+        <p class="muted" style="font-size:12px;margin-top:0">
+          Bought, sold, or moved cash since your last broker CSV export? Type it in plain English — applied cleanly on top of your snapshot without editing your CSV.
+        </p>
+        <div class="controls-row">
+          <input type="text" id="corrTextInput" placeholder='e.g. "Bought 5 NVDA at 135 in Schwab" or "Added $2000 cash to IBKR"' style="flex:1;min-width:220px">
+          <button class="btn primary sm" id="btnAddCorrection">Apply</button>
+        </div>
+        <div class="faint" style="font-size:12px;margin-bottom:10px">
+          Examples: <code>Bought 10 VOO at 540 in Merrill</code> · <code>Sold 5 TSLA in Robinhood</code> · <code>Added $1500 cash to IBKR</code> · <code>Withdrew 500 cash from Schwab</code>
+        </div>
+        <div id="corrStatusLog" class="footnote" style="margin-top:0;margin-bottom:8px"></div>
+        <div id="corrListBox"></div>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:14px;margin-bottom:0;background:var(--bg)">
+      <div class="label-cap">How to Export Your CSV from Each US Broker</div>
+      <div class="limits-grid" style="font-size:12px">
+        <div>
+          <strong>Merrill Edge (ml.com):</strong> Accounts → Holdings → click <em>Export</em> (CSV icon) at top-right of the holdings table.<br><br>
+          <strong>Charles Schwab:</strong> Accounts → Positions → click <em>Export</em> at top-right (includes all accounts + Cash &amp; Cash Investments).
+        </div>
+        <div>
+          <strong>IBKR:</strong> Performance &amp; Reports → Statements → <em>Activity Statement</em> (CSV) or Flex Query (Open Positions + Cash Report).<br><br>
+          <strong>Robinhood:</strong> Reports &amp; Statements → Generate CSV, or use the clean <code>Account,Symbol,Name,Asset Type,Quantity,Average Cost,Price</code> template.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+"use strict";
+
+const BOOT = window.__TRACKER_BOOT__ || { mode: "local", offline: false, no_extras: false, bind_host: "127.0.0.1", port: 8787, recovery_notices: [] };
+const LS_PREFIX = "us_portfolio_tracker_v1_";
+const TAB_ID = "tab_" + Math.random().toString(36).slice(2) + "_" + Date.now();
+const CHART_COLORS = ["#2F7BF6", "#3FD07A", "#E3B341", "#A371F7", "#FF5F56", "#39C5CF", "#F0883E", "#8B949E"];
+
+const STATE = {
+  tab: localStorage.getItem(LS_PREFIX + "tab") || "dashboard",
+  offline: !!BOOT.offline,
+  noExtras: !!BOOT.no_extras,
+  extHours: localStorage.getItem(LS_PREFIX + "extHours") === "1",
+  maskMode: localStorage.getItem(LS_PREFIX + "maskMode") === "1",
+  usingDemo: true,
+  storageSource: BOOT.mode === "cloud" ? "Browser-Local" : "Local Disk",
+  sourceFiles: [],
+  asOf: null,
+  staleDays: null,
+  rawLots: [],
+  rawAccounts: [],
+  corrections: [],
+  watchlist: [],
+  alerts: [],
+  ladder: {},
+  goals: {},
+  catalystsCustom: [],
+  history: [],
+  strategyLab: {},
+  quotes: {},
+  extras: {},
+  benchSeries: {},
+  benchRangeLoaded: false,
+  madeRange: localStorage.getItem(LS_PREFIX + "madeRange") || "1mo",
+  watchlistRange: "1mo",
+  filters: JSON.parse(localStorage.getItem(LS_PREFIX + "filters") || '{"search":"","broker":"ALL","owner":"ALL","type":"ALL","sortKey":"value","sortDir":-1}'),
+  expandedSymbols: {},
+  collapsedAccounts: {},
+  dcfInputs: { discount: 10.0, growthCap: 15.0, terminal: 3.0 },
+  refreshCountdown: 60,
+  lastUpdated: null,
+  recoveryNotices: BOOT.recovery_notices || [],
+  chartModal: { primary: null, range: "6mo", overlays: [] },
+};
+
+// ============================================================================
+// UTILITY FORMATTERS
+// ============================================================================
+function esc(s) {
+  return String(s == null ? "" : s)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+function fmtMoney(v, signed = false) {
+  if (STATE.maskMode) return signed ? "±$•••" : "$••••";
+  if (v == null || isNaN(v)) return "—";
+  const sign = v < 0 ? "-" : (signed && v > 0 ? "+" : "");
+  return sign + "$" + Math.abs(v).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+function fmtCompactMoney(v) {
+  if (STATE.maskMode) return "$•••";
+  if (v == null || isNaN(v)) return "—";
+  const a = Math.abs(v), s = v < 0 ? "-" : "";
+  if (a >= 1e6) return s + "$" + (a / 1e6).toFixed(2) + "M";
+  if (a >= 1e3) return s + "$" + (a / 1e3).toFixed(1) + "k";
+  return s + "$" + a.toFixed(0);
+}
+function fmtPct(v, signed = true) {
+  if (v == null || isNaN(v)) return "—";
+  const sign = (signed && v > 0) ? "+" : "";
+  return sign + v.toFixed(2) + "%";
+}
+function fmtQty(v) {
+  if (STATE.maskMode) return "••";
+  if (v == null || isNaN(v)) return "—";
+  return Math.abs(v - Math.round(v)) < 1e-5
+    ? Math.round(v).toLocaleString("en-US")
+    : Number(v).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 6 });
+}
+function maskText(s, fallback) {
+  return STATE.maskMode ? fallback : s;
+}
+function clsSign(v) {
+  if (v == null || isNaN(v) || Math.abs(v) < 1e-9) return "muted";
+  return v > 0 ? "pos" : "neg";
+}
+
+// ============================================================================
+// BROWSER-LOCAL PERSISTENCE (100% PRIVATE IN CLOUD MODE)
+// ============================================================================
+function lsGet(key, fallback) {
+  try {
+    const raw = localStorage.getItem(LS_PREFIX + key);
+    return raw ? JSON.parse(raw) : fallback;
+  } catch (e) { return fallback; }
+}
+function lsSet(key, val) {
+  try { localStorage.setItem(LS_PREFIX + key, JSON.stringify(val)); } catch (e) {}
+}
+
+async function persistStateKey(key, val) {
+  lsSet(key, val);
+  if (BOOT.mode === "local") {
+    const map = {
+      watchlist: "/api/watchlist",
+      alerts: "/api/alerts",
+      ladder: "/api/ladder",
+      corrections: "/api/corrections",
+      goals: "/api/goals",
+      catalystsCustom: "/api/catalysts",
+      strategyLab: "/api/strategy-lab",
+    };
+    if (map[key]) {
+      try {
+        await fetch(map[key], {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ data: val }),
+        });
+      } catch (e) {}
+    }
+  }
+}
+
+// ============================================================================
+// CLIENT-SIDE 4-BROKER CSV PARSER (ZERO FINANCIAL DATA SENT TO CLOUD SERVER!)
+// ============================================================================
+const CRYPTO_SET = new Set(["BTC","ETH","SOL","DOGE","LTC","XRP","ADA","AVAX","DOT","LINK","MATIC","SHIB","BCH","UNI"]);
+const CASH_SET = new Set(["","CASH","USD","USDC","USDT","SPAXX","VMFXX","SWVXX","FDRXX","CORE","CASH BALANCE","CASH & CASH INVESTMENTS","PENDING ACTIVITY","ML BANK DEPOSIT PROGRAM","BDP","MONEY MARKET","TOTAL"]);
+const ETF_SET = new Set(["VOO","VTI","SPY","QQQ","QQQM","SCHD","VT","VXUS","BND","AGG","IVV","VEA","VWO","VIG","VYM","VUG","VTV","DIA","IWM","SGOV","TLT","JEPI","JEPQ","GLD","IBIT"]);
+
+function parseNum(v) {
+  if (v == null) return null;
+  if (typeof v === "number") return isNaN(v) ? null : v;
+  let s = String(v).trim();
+  if (!s || ["--","-","N/A","NA","null"].includes(s)) return null;
+  let neg = false;
+  if (s.startsWith("(") && s.endsWith(")")) { neg = true; s = s.slice(1, -1).trim(); }
+  s = s.replace(/[$,%+]/g, "").trim();
+  const n = Number(s);
+  return isNaN(n) ? null : (neg ? -n : n);
+}
+function parseDateStrJS(txt) {
+  if (!txt) return null;
+  let m = txt.match(/(\d{4}-\d{2}-\d{2})/);
+  if (m) return m[1];
+  m = txt.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+  if (m) return `${m[3]}-${m[1].padStart(2,"0")}-${m[2].padStart(2,"0")}`;
+  m = txt.match(/(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{1,2}),?\s+(\d{4})/i);
+  if (m) {
+    const dt = new Date(`${m[1]} ${m[2]}, ${m[3]}`);
+    if (!isNaN(dt.getTime())) return dt.toISOString().slice(0,10);
+  }
+  return null;
+}
+function parseCsvRows(text) {
+  const rows = [];
+  let row = [], field = "", inQuotes = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i], next = text[i+1];
+    if (inQuotes) {
+      if (c === '"' && next === '"') { field += '"'; i++; }
+      else if (c === '"') { inQuotes = false; }
+      else { field += c; }
+    } else {
+      if (c === '"') inQuotes = true;
+      else if (c === ',') { row.push(field); field = ""; }
+      else if (c === '\r' && next === '\n') { row.push(field); rows.push(row); row = []; field = ""; i++; }
+      else if (c === '\n' || c === '\r') { row.push(field); rows.push(row); row = []; field = ""; }
+      else { field += c; }
+    }
+  }
+  if (field.length > 0 || row.length > 0) { row.push(field); rows.push(row); }
+  return rows;
+}
+function normSymJS(raw, assetType = "") {
+  let s = (raw || "").trim().toUpperCase().replace(/\s+/g, " ");
+  if (!s) return "";
+  if (/^[A-Z]{1,4}\s[A-Z]$/.test(s)) s = s.replace(" ", "-");
+  else if (/^[A-Z]{1,4}\.[A-Z]$/.test(s) && !s.endsWith(".TO")) s = s.replace(".", "-");
+  if ((CRYPTO_SET.has(s) || assetType.toUpperCase().includes("CRYPTO")) && !s.includes("-") && !CASH_SET.has(s)) {
+    if (CRYPTO_SET.has(s)) s = s + "-USD";
+  }
+  return s;
+}
+function classifyAssetJS(sym, rawType = "", name = "") {
+  const rt = (rawType || "").toUpperCase(), nm = (name || "").toUpperCase(), su = sym.toUpperCase();
+  if (CASH_SET.has(su) || rt.includes("CASH") || rt.includes("MONEY MARKET")) return "Cash";
+  if (su.endsWith("-USD") || CRYPTO_SET.has(su) || rt.includes("CRYPTO")) return "Crypto";
+  if (rt.includes("ETF") || rt.includes("CLOSED END") || nm.includes("ETF") || ETF_SET.has(su)) return "ETF";
+  if (rt.includes("BOND") || rt.includes("FIXED INCOME")) return "Fixed Income";
+  if (rt.includes("MUTUAL")) return "Mutual Fund";
+  return "Stock";
+}
+function inferAccountJS(acctLabel, broker) {
+  const up = (acctLabel || "").toUpperCase();
+  let tax_status = "Taxable", account_type = "Individual Brokerage";
+  if (up.includes("ROTH")) { tax_status = "Tax-Advantaged"; account_type = "Roth IRA"; }
+  else if (/\bIRA\b/.test(up)) { tax_status = "Tax-Advantaged"; account_type = "Traditional IRA"; }
+  else if (up.includes("401") || up.includes("403") || up.includes("TSP")) { tax_status = "Tax-Advantaged"; account_type = "401(k)"; }
+  else if (up.includes("HSA")) { tax_status = "Tax-Advantaged"; account_type = "HSA"; }
+  else if (up.includes("529")) { tax_status = "Tax-Advantaged"; account_type = "529 Plan"; }
+  else if (up.includes("CRYPTO")) account_type = "Crypto";
+  else if (up.includes("MARGIN")) account_type = "Margin";
+  else if (up.includes("JOINT") || up.includes("JTWROS")) account_type = "Joint Brokerage";
+  else if (up.includes("CMA")) account_type = "CMA Brokerage";
+  const is_joint = /\b(JOINT|JTWROS|JT|COMMUNITY)\b/.test(up);
+  return {
+    broker,
+    account_name: (acctLabel || "").trim() || `${broker} Account`,
+    account_type,
+    tax_status,
+    is_joint,
+    owners: is_joint ? ["Primary", "Partner"] : ["Primary"],
+  };
+}
+function isCashJS(sym, desc = "", secType = "") {
+  const s = (sym || "").trim().toUpperCase(), d = (desc || "").trim().toUpperCase(), t = (secType || "").trim().toUpperCase();
+  return CASH_SET.has(s) || s.includes("CASH & CASH") || s.includes("CASH BALANCE") || s.includes("PENDING ACTIVITY") || s.includes("BANK DEPOSIT") || t.includes("CASH") || (s === "--" && (d.includes("CASH") || d.includes("DEPOSIT")));
+}
+function isSkipRowJS(sym, first = "") {
+  for (const val of [(sym || "").trim().toUpperCase(), (first || "").trim().toUpperCase()]) {
+    if (["TOTAL","ACCOUNT TOTAL","POSITIONS TOTAL","GRAND TOTAL","SUBTOTAL"].includes(val) || val.startsWith("TOTAL ") || val.startsWith("ACCOUNT TOTAL")) return true;
+  }
+  return false;
+}
+
+function parseBrokerCsvClient(text, filename, brokerHint) {
+  const rows = parseCsvRows(text.replace(/^\uFEFF/, ""));
+  const headText = rows.slice(0, 25).map(r => r.join(",")).join("\n").toLowerCase();
+  const fnLow = (filename || "").toLowerCase();
+  const hint = (brokerHint || "").toLowerCase();
+
+  let detected = "Generic";
+  if (hint === "ibkr" || (!hint && (headText.includes("open positions,header") || headText.includes("interactive brokers") || fnLow.includes("ibkr")))) detected = "IBKR";
+  else if (hint === "schwab" || (!hint && (headText.includes("positions for ") || headText.includes("qty (quantity)") || headText.includes("mkt val (market value)") || fnLow.includes("schwab")))) detected = "Charles Schwab";
+  else if (hint === "ml" || (!hint && (headText.includes("day's price $ chg") || headText.includes("merrill") || headText.includes("ml bank deposit") || fnLow.includes("_ml_") || fnLow.includes("ml_")))) detected = "Merrill Edge";
+  else if (hint === "robinhood" || (!hint && (headText.includes("robinhood") || fnLow.includes("robinhood") || fnLow.includes("_rh_")))) detected = "Robinhood";
+
+  let as_of = null;
+  for (let i = 0; i < Math.min(10, rows.length); i++) {
+    const d = parseDateStrJS(rows[i].join(" "));
+    if (d) { as_of = d; break; }
+  }
+
+  const lots = [], cash = [];
+
+  if (detected === "IBKR" && headText.includes("open positions,header")) {
+    let acctCode = "IBKR Account", acctType = "", posH = [], cashH = [];
+    for (const r of rows) {
+      if (r.length < 3) continue;
+      const sec = r[0].trim(), kind = r[1].trim();
+      if (sec === "Statement" && kind === "Data" && ["period","when generated"].includes(r[2].trim().toLowerCase())) {
+        const d = parseDateStrJS(r[3] || ""); if (d) as_of = d;
+      } else if (sec === "Account Information" && kind === "Data") {
+        const f = r[2].trim().toLowerCase(), v = (r[3] || "").trim();
+        if (f === "account" && v) acctCode = v;
+        if (f === "account type" && v) acctType = v;
+      } else if (sec === "Open Positions" && kind === "Header") {
+        posH = r.slice(2).map(x => x.trim().toLowerCase());
+      } else if (sec === "Open Positions" && kind === "Data" && posH.length) {
+        const rec = {}; posH.forEach((h, i) => rec[h] = (r[i+2] || "").trim());
+        const disc = (rec["datadiscriminator"] || "summary").toLowerCase();
+        if (["total","subtotal","lot"].includes(disc)) continue;
+        const symRaw = rec["symbol"] || ""; if (!symRaw || isSkipRowJS(symRaw)) continue;
+        const qty = parseNum(rec["quantity"]); if (!qty) continue;
+        let cb = parseNum(rec["cost basis"]), cp = parseNum(rec["cost price"]), clp = parseNum(rec["close price"] || rec["mark price"]), val = parseNum(rec["value"] || rec["position value"]);
+        if (cb == null && cp != null) cb = qty * cp;
+        if (cp == null && cb != null) cp = cb / qty;
+        if (val == null && clp != null) val = qty * clp;
+        if (clp == null && val != null) clp = val / qty;
+        const acctMeta = inferAccountJS(acctType ? `${acctType} (${acctCode})` : acctCode, "IBKR");
+        const sym = normSymJS(symRaw, rec["asset category"] || "");
+        lots.push({
+          symbol: sym, name: rec["description"] || sym, broker: "IBKR",
+          account_id: `IBKR::${acctMeta.account_name}`, ...acctMeta,
+          asset_type: classifyAssetJS(sym, rec["asset category"] || "", rec["description"] || ""),
+          quantity: qty, avg_cost: cp || 0, cost_basis: cb || 0, csv_price: clp || 0, csv_value: val || 0,
+          currency: rec["currency"] || "USD", source_file: filename,
+        });
+      } else if (sec === "Cash Report" && kind === "Header") {
+        cashH = r.slice(2).map(x => x.trim().toLowerCase());
+      } else if (sec === "Cash Report" && kind === "Data" && cashH.length) {
+        const rec = {}; cashH.forEach((h, i) => rec[h] = (r[i+2] || "").trim());
+        const lbl = (rec["currency summary"] || r[2] || "").toLowerCase();
+        const curr = (rec["currency"] || "USD").toUpperCase();
+        if (lbl.includes("ending cash") && (curr === "USD" || curr === "BASE CURRENCY SUMMARY")) {
+          const amt = parseNum(rec["total"]);
+          if (amt && Math.abs(amt) > 0.005) {
+            const acctMeta = inferAccountJS(acctType ? `${acctType} (${acctCode})` : acctCode, "IBKR");
+            cash.push({ ...acctMeta, account_id: `IBKR::${acctMeta.account_name}`, amount: amt });
+          }
+        }
+      }
+    }
+    return { broker: "IBKR", as_of, lots, cash };
+  }
+
+  if (detected === "Charles Schwab") {
+    let currAcct = "Charles Schwab Account", headers = null;
+    for (const r of rows) {
+      const nonEmpty = r.map(c => c.trim()).filter(Boolean);
+      if (!nonEmpty.length) continue;
+      if (nonEmpty[0].toLowerCase().startsWith("positions for")) {
+        const d = parseDateStrJS(nonEmpty.join(" ")); if (d) as_of = d; continue;
+      }
+      if (nonEmpty.length === 1 && !nonEmpty[0].toLowerCase().includes("symbol")) {
+        currAcct = nonEmpty[0]; headers = null; continue;
+      }
+      const low = r.map(c => c.trim().toLowerCase());
+      if (low[0] === "symbol" && low.some(c => c.includes("qty") || c.includes("quantity"))) {
+        headers = low; continue;
+      }
+      if (!headers) continue;
+      const rec = {}; headers.forEach((h, i) => rec[h] = (r[i] || "").trim());
+      const symRaw = rec["symbol"] || "", desc = rec["description"] || "", st = rec["security type"] || "";
+      if (isSkipRowJS(symRaw)) continue;
+      const acctMeta = inferAccountJS(currAcct, "Charles Schwab");
+      const aid = `Charles Schwab::${acctMeta.account_name}`;
+      let val = parseNum(rec["mkt val (market value)"] || rec["market value"] || rec["mkt val"]);
+      if (isCashJS(symRaw, desc, st)) {
+        if (val && Math.abs(val) > 0.005) cash.push({ ...acctMeta, account_id: aid, amount: val });
+        continue;
+      }
+      const qty = parseNum(rec["qty (quantity)"] || rec["quantity"] || rec["qty"]);
+      if (!qty) continue;
+      let price = parseNum(rec["price"]), cb = parseNum(rec["cost basis"]);
+      if (cb == null) { const g = parseNum(rec["gain $"]); cb = (val != null && g != null) ? (val - g) : (val || 0); }
+      if (price == null && val != null) price = val / qty;
+      if (val == null && price != null) val = qty * price;
+      const sym = normSymJS(symRaw, st);
+      lots.push({
+        symbol: sym, name: desc || sym, broker: "Charles Schwab", account_id: aid, ...acctMeta,
+        asset_type: classifyAssetJS(sym, st, desc), quantity: qty, avg_cost: cb / qty,
+        cost_basis: cb, csv_price: price || 0, csv_value: val || 0, currency: "USD", source_file: filename,
+      });
+    }
+    return { broker: "Charles Schwab", as_of, lots, cash };
+  }
+
+  // Merrill Edge, Robinhood, IBKR flat, or Generic
+  const brokerDefault = detected === "Generic" ? "US Brokerage" : detected;
+  let hIdx = 0;
+  for (let i = 0; i < Math.min(25, rows.length); i++) {
+    const low = rows[i].map(c => c.trim().toLowerCase());
+    if (low.some(c => ["symbol","ticker","instrument"].includes(c)) && low.some(c => c.includes("quantity") || c.includes("shares") || c.includes("qty") || c.includes("value"))) {
+      hIdx = i; break;
+    }
+  }
+  const headers = (rows[hIdx] || []).map(c => c.trim().toLowerCase());
+  for (let i = hIdx + 1; i < rows.length; i++) {
+    const r = rows[i]; if (!r || !r.some(c => c.trim())) continue;
+    const rec = {}; headers.forEach((h, idx) => rec[h] = (r[idx] || "").trim());
+    if (!as_of && (rec["as of"] || rec["date"])) { const d = parseDateStrJS(rec["as of"] || rec["date"]); if (d) as_of = d; }
+    const symRaw = rec["symbol"] || rec["ticker"] || rec["instrument"] || "";
+    const acctRaw = rec["account"] || rec["account name"] || rec["account type"] || `${brokerDefault} Individual`;
+    if (isSkipRowJS(symRaw, acctRaw)) continue;
+    const desc = rec["description"] || rec["name"] || symRaw;
+    const st = rec["asset type"] || rec["security type"] || rec["asset category"] || "";
+    const broker = rec["broker"] || brokerDefault;
+    const acctMeta = inferAccountJS(acctRaw, broker);
+    const aid = `${broker}::${acctMeta.account_name}`;
+    let val = parseNum(rec["value"] || rec["market value"] || rec["equity"] || rec["position value"]);
+    if (isCashJS(symRaw, desc, st)) {
+      if (val && Math.abs(val) > 0.005) cash.push({ ...acctMeta, account_id: aid, amount: val });
+      continue;
+    }
+    const qty = parseNum(rec["quantity"] || rec["shares"] || rec["qty"]);
+    if (!qty) continue;
+    let avg = parseNum(rec["unit cost"] || rec["average cost"] || rec["avg cost"] || rec["cost price"] || rec["cost basis price"]);
+    let cb = parseNum(rec["cost basis"] || rec["cost basis money"] || rec["total cost"]);
+    let price = parseNum(rec["price"] || rec["last price"] || rec["current price"] || rec["mark price"] || rec["market price"]);
+    if (cb == null && avg != null) cb = qty * avg;
+    if (avg == null && cb != null) avg = cb / qty;
+    if (price == null && val != null) price = val / qty;
+    if (val == null && price != null) val = qty * price;
+    const sym = normSymJS(symRaw, st);
+    if (!sym) continue;
+    lots.push({
+      symbol: sym, name: desc || sym, broker, account_id: aid, ...acctMeta,
+      asset_type: classifyAssetJS(sym, st, desc), quantity: qty, avg_cost: avg || 0,
+      cost_basis: cb || 0, csv_price: price || 0, csv_value: val || 0, currency: rec["currency"] || "USD", source_file: filename,
+    });
+  }
+  return { broker: brokerDefault, as_of, lots, cash };
+}
+
+function parsePlainCorrectionClient(text) {
+  const s = (text || "").trim();
+  if (!s) return null;
+  let m = s.match(/^(added|add|deposited|deposit|withdrew|withdraw|removed|remove)\s+\$?([\d,]+(?:\.\d+)?)\s*(?:usd\s+)?cash\s+(?:to|in|into|from)\s+(.+)$/i);
+  if (m) {
+    const neg = /^(withdrew|withdraw|removed|remove)$/i.test(m[1]);
+    const amt = parseFloat(m[2].replace(/,/g, ""));
+    return { id: "corr-" + Date.now(), kind: "cash", delta_cash: neg ? -amt : amt, account_match: m[3].trim(), note: s, date: new Date().toISOString().slice(0,10) };
+  }
+  m = s.match(/^(bought|buy|sold|sell)\s+([\d,]+(?:\.\d+)?)\s+(?:shares?\s+of\s+)?([A-Za-z0-9.\-]+)(?:\s+(?:at|@)\s+\$?([\d,]+(?:\.\d+)?))?(?:\s+(?:in|on|at)\s+(.+))?$/i);
+  if (m) {
+    return {
+      id: "corr-" + Date.now(),
+      kind: /^(bought|buy)$/i.test(m[1]) ? "buy" : "sell",
+      symbol: normSymJS(m[3]),
+      quantity: parseFloat(m[2].replace(/,/g, "")),
+      price: m[4] ? parseFloat(m[4].replace(/,/g, "")) : null,
+      account_match: (m[5] || "").trim(),
+      note: s,
+      date: new Date().toISOString().slice(0,10),
+    };
+  }
+  return null;
+}
+
+function applyCorrectionsJS(rawLots, rawAccounts, corrections) {
+  const lots = rawLots.map(l => ({ ...l }));
+  const acctsMap = {};
+  rawAccounts.forEach(a => acctsMap[a.account_id] = { ...a });
+
+  for (const c of (corrections || [])) {
+    const ms = (c.account_match || "").toLowerCase();
+    if (c.kind === "cash") {
+      let matched = false;
+      for (const a of Object.values(acctsMap)) {
+        if (ms && `${a.broker} ${a.account_name}`.toLowerCase().includes(ms)) {
+          a.cash = Math.round((a.cash + (c.delta_cash || 0)) * 100) / 100;
+          matched = true;
+          break;
+        }
+      }
+      if (!matched) {
+        const meta = inferAccountJS(c.account_match || "Manual Cash", "Manual Adjustment");
+        const aid = `Manual::${meta.account_name}`;
+        acctsMap[aid] = { account_id: aid, ...meta, cash: Math.round((c.delta_cash || 0) * 100) / 100 };
+      }
+    } else if (c.kind === "buy" || c.kind === "sell") {
+      const sym = normSymJS(c.symbol || "");
+      const qty = Number(c.quantity || 0);
+      const price = c.price != null ? Number(c.price) : null;
+      if (!sym || qty <= 0) continue;
+      const idx = lots.findIndex(l => l.symbol === sym && (!ms || `${l.broker} ${l.account_name}`.toLowerCase().includes(ms)));
+      if (c.kind === "buy") {
+        if (idx >= 0) {
+          const lot = lots[idx];
+          const addCost = price != null ? qty * price : qty * lot.avg_cost;
+          lot.quantity = Number((lot.quantity + qty).toFixed(6));
+          lot.cost_basis = Number((lot.cost_basis + addCost).toFixed(2));
+          lot.avg_cost = lot.quantity ? lot.cost_basis / lot.quantity : 0;
+          if (price != null) lot.csv_price = price;
+        } else {
+          let broker = "Manual Adjustment";
+          for (const b of ["Merrill Edge","Charles Schwab","IBKR","Robinhood"]) {
+            if (ms.includes(b.toLowerCase().split(" ")[0]) || (b === "Merrill Edge" && ms.includes("ml"))) { broker = b; break; }
+          }
+          const meta = inferAccountJS(c.account_match || `${broker} Individual`, broker);
+          const aid = `${broker}::${meta.account_name}`;
+          if (!acctsMap[aid]) acctsMap[aid] = { account_id: aid, ...meta, cash: 0 };
+          const up = price || 0;
+          lots.push({
+            symbol: sym, name: sym, broker, account_id: aid, ...meta,
+            asset_type: classifyAssetJS(sym), quantity: qty, avg_cost: up,
+            cost_basis: qty * up, csv_price: up, csv_value: qty * up, currency: "USD", source_file: "correction",
+          });
+        }
+      } else if (c.kind === "sell" && idx >= 0) {
+        const lot = lots[idx];
+        const rem = Number((lot.quantity - Math.min(qty, lot.quantity)).toFixed(6));
+        if (rem <= 1e-6) lots.splice(idx, 1);
+        else {
+          const ratio = rem / lot.quantity;
+          lot.quantity = rem;
+          lot.cost_basis = Number((lot.cost_basis * ratio).toFixed(2));
+        }
+      }
+    }
+  }
+  return { lots, accounts: Object.values(acctsMap) };
+}
+
+// ============================================================================
+// PORTFOLIO COMPUTATION ENGINE
+// ============================================================================
+function getEffectivePrice(sym, csvPrice) {
+  if (STATE.offline) return { price: csvPrice, prevClose: null, dayChange: null, dayPct: null, source: "csv", extended: false, series: [], typicalMove: null, high52: null };
+  const q = STATE.quotes[sym];
+  if (!q || q.error || q.price == null) {
+    return { price: csvPrice, prevClose: null, dayChange: null, dayPct: null, source: "csv-fallback", extended: false, series: [], typicalMove: null, high52: null };
+  }
+  let activePrice = q.price;
+  let extended = false;
+  if (STATE.extHours) {
+    if (q.market_state === "POST" && q.post_price) { activePrice = q.post_price; extended = true; }
+    else if (q.market_state === "PRE" && q.pre_price) { activePrice = q.pre_price; extended = true; }
+  }
+  const prev = q.prev_close;
+  const dChg = prev ? (activePrice - prev) : q.day_change;
+  const dPct = prev ? ((activePrice - prev) / prev * 100) : q.day_change_pct;
+  return {
+    price: activePrice,
+    prevClose: prev,
+    dayChange: dChg,
+    dayPct: dPct,
+    source: "live",
+    extended,
+    series: q.series || [],
+    typicalMove: q.typical_daily_move_pct,
+    high52: q.fifty_two_week_high,
+  };
+}
+
+function computePortfolio() {
+  const { lots: effLots, accounts: effAccounts } = applyCorrectionsJS(STATE.rawLots, STATE.rawAccounts, STATE.corrections);
+  const bySymbol = {};
+  const byAccount = {};
+  const byBroker = {};
+  const byType = {};
+  const byOwner = {};
+
+  effAccounts.forEach(a => {
+    byAccount[a.account_id] = {
+      ...a,
+      invested: 0,
+      cost: 0,
+      dayImpact: 0,
+      lots: [],
+    };
+  });
+
+  let totalInvested = 0, totalCost = 0, totalDayImpact = 0, totalPrevInvested = 0;
+
+  for (const lot of effLots) {
+    const pr = getEffectivePrice(lot.symbol, lot.csv_price);
+    const val = lot.quantity * pr.price;
+    const cost = lot.cost_basis;
+    const profit = val - cost;
+    const profitPct = cost > 0 ? (profit / cost * 100) : 0;
+    const dayImpact = pr.dayChange != null ? (lot.quantity * pr.dayChange) : 0;
+    const prevVal = pr.prevClose != null ? (lot.quantity * pr.prevClose) : val;
+
+    totalInvested += val;
+    totalCost += cost;
+    totalDayImpact += dayImpact;
+    totalPrevInvested += prevVal;
+
+    const enrichedLot = {
+      ...lot,
+      price: pr.price,
+      prevClose: pr.prevClose,
+      dayChange: pr.dayChange,
+      dayPct: pr.dayPct,
+      dayImpact,
+      value: val,
+      profit,
+      profitPct,
+      priceSource: pr.source,
+      extended: pr.extended,
+      series: pr.series,
+      typicalMove: pr.typicalMove,
+      high52: pr.high52,
+    };
+
+    if (!byAccount[lot.account_id]) {
+      byAccount[lot.account_id] = {
+        account_id: lot.account_id, broker: lot.broker, account_name: lot.account_name,
+        account_type: lot.account_type, tax_status: lot.tax_status, is_joint: lot.is_joint,
+        owners: lot.owners || ["Primary"], cash: 0, invested: 0, cost: 0, dayImpact: 0, lots: [],
+      };
+    }
+    byAccount[lot.account_id].invested += val;
+    byAccount[lot.account_id].cost += cost;
+    byAccount[lot.account_id].dayImpact += dayImpact;
+    byAccount[lot.account_id].lots.push(enrichedLot);
+
+    if (!bySymbol[lot.symbol]) {
+      bySymbol[lot.symbol] = {
+        symbol: lot.symbol,
+        name: lot.name,
+        asset_type: lot.asset_type,
+        quantity: 0,
+        cost: 0,
+        value: 0,
+        dayImpact: 0,
+        price: pr.price,
+        dayPct: pr.dayPct,
+        dayChange: pr.dayChange,
+        priceSource: pr.source,
+        extended: pr.extended,
+        series: pr.series,
+        typicalMove: pr.typicalMove,
+        high52: pr.high52,
+        brokers: new Set(),
+        owners: new Set(),
+        lots: [],
+      };
+    }
+    const ag = bySymbol[lot.symbol];
+    ag.quantity += lot.quantity;
+    ag.cost += cost;
+    ag.value += val;
+    ag.dayImpact += dayImpact;
+    ag.brokers.add(lot.broker);
+    (lot.owners || ["Primary"]).forEach(o => ag.owners.add(o));
+    ag.lots.push(enrichedLot);
+  }
+
+  let totalCash = 0;
+  let shelteredVal = 0, taxableVal = 0;
+  const accountsList = Object.values(byAccount).map(a => {
+    const total = a.invested + (a.cash || 0);
+    const profit = a.invested - a.cost;
+    const profitPct = a.cost > 0 ? (profit / a.cost * 100) : 0;
+    totalCash += (a.cash || 0);
+    if (a.tax_status === "Tax-Advantaged") shelteredVal += total;
+    else taxableVal += total;
+
+    byBroker[a.broker] = (byBroker[a.broker] || 0) + total;
+
+    // Owner split: joint accounts counted ONCE total, attributed 50/50 per owner
+    const owners = a.owners && a.owners.length ? a.owners : ["Primary"];
+    const share = 1 / owners.length;
+    owners.forEach(o => {
+      if (!byOwner[o]) byOwner[o] = { owner: o, value: 0, cost: 0, cash: 0, profit: 0 };
+      byOwner[o].value += total * share;
+      byOwner[o].cost += (a.cost + (a.cash || 0)) * share;
+      byOwner[o].cash += (a.cash || 0) * share;
+      byOwner[o].profit += profit * share;
+    });
+
+    return { ...a, total, profit, profitPct };
+  }).sort((a, b) => b.total - a.total);
+
+  const totalWorth = totalInvested + totalCash;
+  const totalPaid = totalCost + totalCash;
+  const totalProfit = totalInvested - totalCost;
+  const totalProfitPct = totalCost > 0 ? (totalProfit / totalCost * 100) : 0;
+  const totalDayPct = (!STATE.offline && totalPrevInvested > 0) ? (totalDayImpact / (totalPrevInvested + totalCash) * 100) : null;
+
+  const holdings = Object.values(bySymbol).map(h => {
+    const avgCost = h.quantity > 0 ? (h.cost / h.quantity) : 0;
+    const profit = h.value - h.cost;
+    const profitPct = h.cost > 0 ? (profit / h.cost * 100) : 0;
+    const weight = totalWorth > 0 ? (h.value / totalWorth * 100) : 0;
+    byType[h.asset_type] = (byType[h.asset_type] || 0) + h.value;
+    return {
+      ...h,
+      avgCost,
+      profit,
+      profitPct,
+      weight,
+      brokers: Array.from(h.brokers),
+      owners: Array.from(h.owners),
+    };
+  }).sort((a, b) => b.value - a.value);
+
+  if (totalCash > 0.01) byType["Cash"] = (byType["Cash"] || 0) + totalCash;
+
+  return {
+    totalWorth,
+    totalInvested,
+    totalCash,
+    totalCost,
+    totalPaid,
+    totalProfit,
+    totalProfitPct,
+    totalDayImpact: STATE.offline ? null : totalDayImpact,
+    totalDayPct,
+    shelteredVal,
+    taxableVal,
+    holdings,
+    accounts: accountsList,
+    byBroker,
+    byType,
+    owners: Object.values(byOwner),
+  };
+}
+
+// ============================================================================
+// PURE SVG CHART RENDERERS (ZERO EXTERNAL LIBRARIES)
+// ============================================================================
+function renderSparklineSVG(series, w = 88, h = 28) {
+  if (!series || series.length < 2) {
+    return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><line x1="2" y1="${h/2}" x2="${w-2}" y2="${h/2}" stroke="#242C38" stroke-width="1.5" stroke-dasharray="3 3"/></svg>`;
+  }
+  const vals = series.map(p => p.c);
+  const min = Math.min(...vals), max = Math.max(...vals);
+  const span = max - min || 1;
+  const pts = vals.map((v, i) => {
+    const x = 2 + (i / (vals.length - 1)) * (w - 4);
+    const y = (h - 3) - ((v - min) / span) * (h - 6);
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  }).join(" ");
+  const up = vals[vals.length - 1] >= vals[0];
+  const color = up ? "var(--pos)" : "var(--neg)";
+  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><polyline fill="none" stroke="${color}" stroke-width="1.6" points="${pts}"/></svg>`;
+}
+
+function renderDonutSVG(entries, size = 128) {
+  const total = entries.reduce((s, e) => s + Math.max(0, e.value), 0);
+  if (total <= 0) return `<div class="empty-state">No data to chart yet.</div>`;
+  const r = 46, cx = size / 2, cy = size / 2, circ = 2 * Math.PI * r;
+  let offset = 0;
+  const arcs = entries.map((e, i) => {
+    const frac = Math.max(0, e.value) / total;
+    const len = frac * circ;
+    const dash = `${len.toFixed(2)} ${(circ - len).toFixed(2)}`;
+    const seg = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${CHART_COLORS[i % CHART_COLORS.length]}" stroke-width="16" stroke-dasharray="${dash}" stroke-dashoffset="${(-offset).toFixed(2)}" transform="rotate(-90 ${cx} ${cy})"/>`;
+    offset += len;
+    return seg;
+  }).join("");
+
+  const legend = entries.slice(0, 6).map((e, i) => {
+    const pct = (e.value / total * 100).toFixed(1);
+    return `<div class="legend-item">
+      <div class="legend-left"><span class="swatch" style="background:${CHART_COLORS[i % CHART_COLORS.length]}"></span><span class="legend-lbl" title="${esc(e.label)}">${esc(e.label)}</span></div>
+      <span class="num muted">${pct}%</span>
+    </div>`;
+  }).join("");
+
+  return `<div class="donut-wrap">
+    <svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" style="flex-shrink:0">
+      <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#1B222C" stroke-width="16"/>
+      ${arcs}
+    </svg>
+    <div class="donut-legend">${legend}</div>
+  </div>`;
+}
+
+function renderLineChartSVG(containerEl, seriesList, opts = {}) {
+  const w = opts.width || Math.max(520, containerEl.clientWidth || 720);
+  const h = opts.height || 230;
+  const pad = { top: 16, right: 18, bottom: 28, left: 62 };
+  const innerW = w - pad.left - pad.right;
+  const innerH = h - pad.top - pad.bottom;
+
+  const allPts = [];
+  seriesList.forEach(s => (s.points || []).forEach(p => allPts.push(p)));
+  if (allPts.length === 0) {
+    containerEl.innerHTML = `<div class="empty-state">${esc(opts.emptyText || "Not enough history points yet.")}</div>`;
+    return;
+  }
+
+  const allX = allPts.map(p => p.x);
+  const allY = allPts.map(p => p.y);
+  const minX = Math.min(...allX), maxX = Math.max(...allX);
+  let minY = Math.min(...allY), maxY = Math.max(...allY);
+  if (Math.abs(maxY - minY) < 1e-6) { minY -= 1; maxY += 1; }
+  const yPad = (maxY - minY) * 0.08;
+  minY -= yPad; maxY += yPad;
+
+  const xScale = x => pad.left + (maxX === minX ? innerW / 2 : ((x - minX) / (maxX - minX)) * innerW);
+  const yScale = y => pad.top + innerH - ((y - minY) / (maxY - minY)) * innerH;
+
+  // Grid lines
+  let grid = "";
+  for (let i = 0; i <= 4; i++) {
+    const val = minY + (i / 4) * (maxY - minY);
+    const y = yScale(val);
+    const lbl = opts.isPct ? fmtPct(val, true) : fmtCompactMoney(val);
+    grid += `<line x1="${pad.left}" y1="${y.toFixed(1)}" x2="${w - pad.right}" y2="${y.toFixed(1)}" stroke="#1B222C" stroke-width="1"/>`;
+    grid += `<text x="${pad.left - 8}" y="${(y + 4).toFixed(1)}" fill="#6E7B8A" font-size="11" text-anchor="end">${esc(lbl)}</text>`;
+  }
+  if (opts.isPct && minY < 0 && maxY > 0) {
+    const zy = yScale(0);
+    grid += `<line x1="${pad.left}" y1="${zy.toFixed(1)}" x2="${w - pad.right}" y2="${zy.toFixed(1)}" stroke="#242C38" stroke-width="1.2" stroke-dasharray="4 3"/>`;
+  }
+
+  // X ticks (up to 5)
+  const tickCount = Math.min(5, Math.max(2, seriesList[0].points.length));
+  for (let i = 0; i < tickCount; i++) {
+    const xv = minX + (i / Math.max(1, tickCount - 1)) * (maxX - minX);
+    const x = xScale(xv);
+    const dStr = opts.xFormatter ? opts.xFormatter(xv) : new Date(xv * 1000).toISOString().slice(0, 10);
+    grid += `<text x="${x.toFixed(1)}" y="${h - 6}" fill="#6E7B8A" font-size="11" text-anchor="middle">${esc(dStr)}</text>`;
+  }
+
+  const linesSvg = seriesList.map((s, idx) => {
+    const col = s.color || CHART_COLORS[idx % CHART_COLORS.length];
+    const dash = s.dashed ? 'stroke-dasharray="5 4"' : "";
+    if (s.points.length === 1) {
+      const p = s.points[0];
+      return `<circle cx="${xScale(p.x).toFixed(1)}" cy="${yScale(p.y).toFixed(1)}" r="4.5" fill="${col}"/>`;
+    }
+    const pts = s.points.map(p => `${xScale(p.x).toFixed(1)},${yScale(p.y).toFixed(1)}`).join(" ");
+    return `<polyline fill="none" stroke="${col}" stroke-width="${s.width || 2}" ${dash} points="${pts}"/>`;
+  }).join("");
+
+  containerEl.innerHTML = `
+    <svg viewBox="0 0 ${w} ${h}" style="width:100%;height:auto;display:block">
+      ${grid}
+      ${linesSvg}
+      <line class="hover-line" x1="0" y1="${pad.top}" x2="0" y2="${h - pad.bottom}" stroke="#6E7B8A" stroke-width="1" stroke-dasharray="3 3" style="display:none"/>
+      <rect class="hover-capture" x="${pad.left}" y="${pad.top}" width="${innerW}" height="${innerH}" fill="transparent"/>
+    </svg>
+    <div class="chart-tooltip"></div>
+  `;
+
+  const svg = containerEl.querySelector("svg");
+  const hLine = svg.querySelector(".hover-line");
+  const rect = svg.querySelector(".hover-capture");
+  const tip = containerEl.querySelector(".chart-tooltip");
+
+  rect.addEventListener("mousemove", ev => {
+    const br = svg.getBoundingClientRect();
+    const relX = ((ev.clientX - br.left) / br.width) * w;
+    const targetX = minX + ((relX - pad.left) / innerW) * (maxX - minX);
+    hLine.setAttribute("x1", relX.toFixed(1));
+    hLine.setAttribute("x2", relX.toFixed(1));
+    hLine.style.display = "block";
+
+    const rows = seriesList.map((s, idx) => {
+      if (!s.points.length) return "";
+      let best = s.points[0], bestD = Math.abs(best.x - targetX);
+      for (const p of s.points) {
+        const d = Math.abs(p.x - targetX);
+        if (d < bestD) { best = p; bestD = d; }
+      }
+      const valStr = opts.isPct ? fmtPct(best.y, true) : fmtMoney(best.y);
+      const col = s.color || CHART_COLORS[idx % CHART_COLORS.length];
+      return `<div><span style="color:${col}">●</span> ${esc(s.label)}: <strong>${esc(valStr)}</strong></div>`;
+    }).join("");
+    const dateLbl = opts.xFormatter ? opts.xFormatter(targetX) : new Date(targetX * 1000).toISOString().slice(0, 10);
+    tip.innerHTML = `<div class="faint" style="margin-bottom:3px">${esc(dateLbl)}</div>${rows}`;
+    tip.style.display = "block";
+    const leftPx = Math.min(containerEl.clientWidth - 190, Math.max(8, ev.clientX - br.left + 12));
+    tip.style.left = leftPx + "px";
+    tip.style.top = "12px";
+  });
+  rect.addEventListener("mouseleave", () => {
+    hLine.style.display = "none";
+    tip.style.display = "none";
+  });
+}
+
+// ============================================================================
+// BACKTEST SERIES HELPER (FAIR BACKTEST: FLAT AT FIRST KNOWN PRICE)
+// ============================================================================
+function computeBacktestReturn(holdings, seriesMap, daysBack) {
+  if (!holdings.length || STATE.offline) return null;
+  const nowSec = Math.floor(Date.now() / 1000);
+  const cutoff = daysBack === "ytd"
+    ? Math.floor(new Date(new Date().getFullYear(), 0, 1).getTime() / 1000)
+    : (daysBack === "max" ? 0 : nowSec - daysBack * 86400);
+
+  let startTotal = 0, endTotal = 0, covered = 0;
+  for (const h of holdings) {
+    const s = seriesMap[h.symbol]?.series || [];
+    if (s.length < 2) continue;
+    const endP = s[s.length - 1].c;
+    let startPt = s.find(pt => pt.t >= cutoff) || s[0]; // Hold flat at first known price if newer
+    startTotal += h.quantity * startPt.c;
+    endTotal += h.quantity * endP;
+    covered++;
+  }
+  if (covered === 0 || startTotal <= 0) return null;
+  return {
+    dollarDiff: endTotal - startTotal,
+    pctDiff: ((endTotal - startTotal) / startTotal) * 100,
+  };
+}
+
+function computeBenchmarkReturn(sym, seriesMap, daysBack) {
+  const s = seriesMap[sym]?.series || [];
+  if (s.length < 2) return null;
+  const nowSec = Math.floor(Date.now() / 1000);
+  const cutoff = daysBack === "ytd"
+    ? Math.floor(new Date(new Date().getFullYear(), 0, 1).getTime() / 1000)
+    : nowSec - daysBack * 86400;
+  const startPt = s.find(pt => pt.t >= cutoff) || s[0];
+  const endPt = s[s.length - 1];
+  if (!startPt || !startPt.c) return null;
+  return ((endPt.c - startPt.c) / startPt.c) * 100;
+}
+
+// ============================================================================
+// DCF RECALCULATION (LIVE IN PAGE WITHOUT RELOAD — PART 2 UPGRADE #9)
+// ============================================================================
+function calcLiveDCF(fundamentals) {
+  const f = fundamentals || {};
+  const fcf = f.free_cashflow, shares = f.shares_outstanding;
+  const r = STATE.dcfInputs.discount / 100;
+  const gCap = STATE.dcfInputs.growthCap / 100;
+  const gTerm = STATE.dcfInputs.terminal / 100;
+  if (!(fcf > 0 && shares > 0 && r > gTerm)) return null;
+  const fcfPs = fcf / shares;
+  const rawG = f.revenue_growth != null ? f.revenue_growth : (f.earnings_growth != null ? f.earnings_growth : 0.06);
+  const g = Math.max(0, Math.min(gCap, rawG));
+  let pv = 0, cf = fcfPs;
+  for (let yr = 1; yr <= 5; yr++) {
+    cf = cf * (1 + g);
+    pv += cf / Math.pow(1 + r, yr);
+  }
+  const tv = (cf * (1 + gTerm)) / (r - gTerm);
+  pv += tv / Math.pow(1 + r, 5);
+  const netCashPs = ((f.total_cash || 0) - (f.total_debt || 0)) / shares;
+  return Math.max(0, pv + netCashPs);
+}
+
+// ============================================================================
+// GLOBAL HEADER, BANNERS & TOTALS STRIP RENDERING
+// ============================================================================
+function renderGlobalChrome(pf) {
+  // Broker pills
+  const brokers = ["Merrill Edge", "Charles Schwab", "IBKR", "Robinhood"];
+  const pillsHtml = brokers.map(b => {
+    const val = pf.byBroker[b] || 0;
+    const active = val > 0;
+    return `<span class="chip ${active ? "" : "faint"}">${esc(b === "Merrill Edge" ? "ml.com" : b)}${active ? ` · <span class="num">${fmtCompactMoney(val)}</span>` : ""}</span>`;
+  }).join("");
+  document.getElementById("brokerPills").innerHTML = pillsHtml;
+
+  // Status chips
+  const offBtn = document.getElementById("btnOfflineToggle");
+  offBtn.textContent = STATE.offline ? "Offline · CSV prices" : "Live · Yahoo Finance";
+  offBtn.className = "chip btn " + (STATE.offline ? "warn-badge" : "pos-badge");
+
+  const hostChip = document.getElementById("chipHostMode");
+  hostChip.textContent = BOOT.mode === "cloud" ? "Browser-Private Cloud" : `${BOOT.bind_host} only`;
+
+  const maskBtn = document.getElementById("btnMaskToggle");
+  maskBtn.textContent = STATE.maskMode ? "Privacy Mask: ON" : "Privacy Mask: Off";
+  maskBtn.className = "chip btn " + (STATE.maskMode ? "active" : "");
+
+  const extBtn = document.getElementById("btnExtHours");
+  extBtn.textContent = STATE.extHours ? "Extended Hours: ON" : "Extended Hours: Off";
+  extBtn.className = "chip btn " + (STATE.extHours ? "active" : "");
+
+  // Updated & Stale badges
+  const ts = STATE.lastUpdated ? STATE.lastUpdated.toLocaleTimeString() : "—";
+  const filesLabel = STATE.sourceFiles.length ? STATE.sourceFiles.join(", ") : "Browser-Local CSVs";
+  document.getElementById("lblUpdated").textContent = `Updated ${ts} · ${filesLabel}`;
+
+  const staleEl = document.getElementById("badgeStale");
+  if (STATE.asOf) {
+    const d = Math.max(0, Math.floor((Date.now() - new Date(STATE.asOf + "T00:00:00").getTime()) / 86400000));
+    staleEl.textContent = `Holdings as of ${STATE.asOf} · ${d} days ago`;
+    staleEl.classList.remove("hidden");
+  } else {
+    staleEl.classList.add("hidden");
+  }
+
+  const demoEl = document.getElementById("badgeDemo");
+  if (STATE.usingDemo) demoEl.classList.remove("hidden");
+  else demoEl.classList.add("hidden");
+
+  // Banners (recovery notices, cloud privacy notice, unusual moves)
+  const banners = [];
+  STATE.recoveryNotices.forEach(msg => {
+    banners.push(`<div class="banner"><div><strong>Backup recovery:</strong> ${esc(msg)}</div></div>`);
+  });
+  if (BOOT.mode === "cloud" && !BOOT.password_protected && STATE.usingDemo) {
+    banners.push(`<div class="banner info"><div><strong>Railway Browser-Private Mode:</strong> Showing fictional 4-broker US demo data. When you click <em>+ Import CSV / Corrections</em> to load your real Merrill Edge, Schwab, IBKR, or Robinhood exports, your files are parsed &amp; saved <strong>only inside your browser's localStorage</strong> — your holdings never touch the Railway server.</div></div>`);
+  }
+  // Unusual move detection (> 1.8x typical daily move)
+  if (!STATE.offline) {
+    const unusual = pf.holdings.filter(h => h.dayPct != null && h.typicalMove && h.typicalMove >= 0.4 && Math.abs(h.dayPct) > h.typicalMove * 1.8);
+    if (unusual.length) {
+      const items = unusual.slice(0, 3).map(h =>
+        `<strong>${esc(h.symbol)}</strong> moved <span class="${clsSign(h.dayPct)} num">${fmtPct(h.dayPct)}</span> today (typical daily move: ±${h.typicalMove.toFixed(1)}%)`
+      ).join(" · ");
+      banners.push(`<div class="banner"><div><strong>Unusual daily move:</strong> ${items}</div></div>`);
+    }
+  }
+  document.getElementById("bannersArea").innerHTML = banners.join("");
+
+  // Totals strip
+  const ownerCards = pf.owners.map(o => `
+    <div class="strip-card">
+      <div class="label-cap">Owner · ${esc(maskText(o.owner, "Owner"))}</div>
+      <div class="strip-val num">${fmtMoney(o.value)}</div>
+      <div class="strip-sub ${clsSign(o.profit)}">${fmtMoney(o.profit, true)} profit${pf.owners.length > 1 ? " · joint 50/50" : ""}</div>
+    </div>
+  `).join("");
+
+  document.getElementById("totalsStrip").innerHTML = `
+    <div class="strip-card">
+      <div class="label-cap">Worth today</div>
+      <div class="strip-val num">${fmtMoney(pf.totalWorth)}</div>
+      <div class="strip-sub">${pf.holdings.length} holdings · ${pf.accounts.length} accounts</div>
+    </div>
+    <div class="strip-card">
+      <div class="label-cap">What you paid</div>
+      <div class="strip-val num">${fmtMoney(pf.totalPaid)}</div>
+      <div class="strip-sub">Invested cost ${fmtMoney(pf.totalCost)}</div>
+    </div>
+    <div class="strip-card">
+      <div class="label-cap">Profit</div>
+      <div class="strip-val num ${clsSign(pf.totalProfit)}">${fmtMoney(pf.totalProfit, true)}</div>
+      <div class="strip-sub ${clsSign(pf.totalProfitPct)}">${fmtPct(pf.totalProfitPct)} on invested cost</div>
+    </div>
+    <div class="strip-card">
+      <div class="label-cap">Uninvested cash</div>
+      <div class="strip-val num">${fmtMoney(pf.totalCash)}</div>
+      <div class="strip-sub">${pf.totalWorth > 0 ? (pf.totalCash / pf.totalWorth * 100).toFixed(1) : "0.0"}% of total worth</div>
+    </div>
+    ${ownerCards}
+  `;
+
+  // Active tab highlight
+  document.querySelectorAll(".tab-btn").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.tab === STATE.tab);
+  });
+}
+
+// ============================================================================
+// TAB 1: 📊 DASHBOARD
+// ============================================================================
+function renderDashboard(pf) {
+  const hist = STATE.history || [];
+  let madeSinceStartHtml = `<div class="hero-val muted">—</div><div class="hero-sub">Needs 2 saved days</div>`;
+  if (hist.length >= 2) {
+    const diff = pf.totalWorth - hist[0].value;
+    const pct = hist[0].value > 0 ? (diff / hist[0].value * 100) : 0;
+    madeSinceStartHtml = `<div class="hero-val ${clsSign(diff)}">${fmtMoney(diff, true)}</div><div class="hero-sub ${clsSign(pct)}">${fmtPct(pct)} since ${esc(hist[0].date)}</div>`;
+  }
+
+  const todayHeroHtml = STATE.offline
+    ? `<div class="hero-val muted">—</div><div class="hero-sub">Offline · no yesterday quote</div>`
+    : `<div class="hero-val ${clsSign(pf.totalDayImpact)}">${fmtMoney(pf.totalDayImpact, true)}</div><div class="hero-sub ${clsSign(pf.totalDayPct)}">${fmtPct(pf.totalDayPct)} today</div>`;
+
+  // Benchmark comparison table (1M, 3M, 6M, 1Y)
+  const windows = [
+    { lbl: "1M", days: 30 },
+    { lbl: "3M", days: 90 },
+    { lbl: "6M", days: 180 },
+    { lbl: "1Y", days: 365 },
+  ];
+  const benchTickers = [
+    { sym: "PORTFOLIO", name: "Your Portfolio (Holdings Backtest)" },
+    { sym: "SPY", name: "S&P 500 (SPY)" },
+    { sym: "QQQ", name: "Nasdaq-100 (QQQ)" },
+    { sym: "VTI", name: "Total US Market (VTI)" },
+    { sym: "VT", name: "All-World ETF (VT)" },
+  ];
+  const benchRows = benchTickers.map(bt => {
+    const cells = windows.map(w => {
+      if (STATE.offline) return `<td class="right num muted">—</td>`;
+      const val = bt.sym === "PORTFOLIO"
+        ? computeBacktestReturn(pf.holdings, STATE.benchSeries, w.days)?.pctDiff
+        : computeBenchmarkReturn(bt.sym, STATE.benchSeries, w.days);
+      return `<td class="right num ${clsSign(val)}">${val != null ? fmtPct(val) : "…"}</td>`;
+    }).join("");
+    return `<tr><td class="strong">${esc(bt.name)}</td>${cells}</tr>`;
+  }).join("");
+
+  // Made / Lost range chips
+  const rangeDefs = [
+    { key: "5d", lbl: "1W", days: 7 },
+    { key: "1mo", lbl: "1M", days: 30 },
+    { key: "6mo", lbl: "6M", days: 180 },
+    { key: "ytd", lbl: "YTD", days: "ytd" },
+    { key: "1y", lbl: "1Y", days: 365 },
+    { key: "max", lbl: "Max", days: "max" },
+  ];
+  const activeR = rangeDefs.find(r => r.key === STATE.madeRange) || rangeDefs[1];
+  const madeCalc = computeBacktestReturn(pf.holdings, STATE.benchSeries, activeR.days);
+  const rangeChips = rangeDefs.map(r => `<button class="chip btn ${STATE.madeRange === r.key ? "active" : ""}" data-maderange="${r.key}">${r.lbl}</button>`).join("");
+
+  // Today's movers by % (gainers & losers side by side)
+  const moversValid = pf.holdings.filter(h => h.dayPct != null);
+  const topGainers = [...moversValid].filter(h => h.dayPct > 0).sort((a, b) => b.dayPct - a.dayPct).slice(0, 5);
+  const topLosers = [...moversValid].filter(h => h.dayPct < 0).sort((a, b) => a.dayPct - b.dayPct).slice(0, 5);
+
+  const moverList = (arr, emptyMsg) => arr.length ? arr.map(h => `
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--divider)">
+      <button class="sym-link" data-chart="${esc(h.symbol)}">${esc(h.symbol)}</button>
+      <div class="num ${clsSign(h.dayPct)}">${fmtPct(h.dayPct)} <span class="faint">(${fmtMoney(h.dayImpact, true)})</span></div>
+    </div>
+  `).join("") : `<div class="faint" style="font-size:12px;padding:6px 0">${emptyMsg}</div>`;
+
+  // What's driving today's move by DOLLAR impact
+  const byImpact = [...pf.holdings].filter(h => h.dayImpact != null && !STATE.offline)
+    .sort((a, b) => Math.abs(b.dayImpact) - Math.abs(a.dayImpact));
+  const totalAbsImpact = byImpact.reduce((s, h) => s + Math.abs(h.dayImpact), 0) || 1;
+  const driversHtml = byImpact.length ? byImpact.slice(0, 8).map(h => {
+    const sharePct = (Math.abs(h.dayImpact) / totalAbsImpact) * 100;
+    return `<div class="impact-row">
+      <button class="sym-link" data-chart="${esc(h.symbol)}">${esc(h.symbol)}</button>
+      <div>
+        <div class="bar-track"><div class="bar-fill ${h.dayImpact >= 0 ? "pos-bg" : "neg-bg"}" style="width:${Math.max(2, sharePct).toFixed(1)}%"></div></div>
+        <div class="faint" style="font-size:12px;margin-top:2px">${sharePct.toFixed(1)}% of today's move · ${fmtPct(h.dayPct)}</div>
+      </div>
+      <div class="right num strong ${clsSign(h.dayImpact)}">${fmtMoney(h.dayImpact, true)}</div>
+    </div>`;
+  }).join("") : `<div class="empty-state">Switch to Live mode to rank today's dollar drivers (shares × today's per-share move).</div>`;
+
+  // Price-Level Ladder summary tile (Part 2 Upgrade #3 — no buy/sell wording)
+  const ladderRows = pf.holdings.map(h => {
+    const levels = (STATE.ladder[h.symbol] || []).map(x => Number(x.price)).filter(n => !isNaN(n)).sort((a, b) => a - b);
+    if (!levels.length) return null;
+    const below = levels.filter(p => p <= h.price).pop();
+    const above = levels.find(p => p > h.price);
+    const dBelow = below != null && h.price > 0 ? ((below - h.price) / h.price * 100) : null;
+    const dAbove = above != null && h.price > 0 ? ((above - h.price) / h.price * 100) : null;
+    return `<tr>
+      <td><button class="sym-link" data-chart="${esc(h.symbol)}">${esc(h.symbol)}</button></td>
+      <td class="right num">${fmtMoney(h.price)}</td>
+      <td class="right num muted">${below != null ? `${fmtMoney(below)} (${fmtPct(dBelow)})` : "—"}</td>
+      <td class="right num muted">${above != null ? `${fmtMoney(above)} (${fmtPct(dAbove)})` : "—"}</td>
+    </tr>`;
+  }).filter(Boolean).join("");
+
+  // Donuts
+  const assetEntries = Object.entries(pf.byType).map(([label, value]) => ({ label, value })).sort((a, b) => b.value - a.value);
+  const brokerEntries = Object.entries(pf.byBroker).map(([label, value]) => ({ label, value })).sort((a, b) => b.value - a.value);
+  const topHoldingsEntries = pf.holdings.slice(0, 6).map(h => ({ label: h.symbol, value: h.value }));
+  const restVal = pf.holdings.slice(6).reduce((s, h) => s + h.value, 0);
+  if (restVal > 0) topHoldingsEntries.push({ label: "Others", value: restVal });
+
+  return `
+    <!-- Hero Stat Row -->
+    <div class="grid-5" style="margin-bottom:16px">
+      <div class="hero-card">
+        <div class="label-cap">Today's move</div>
+        ${todayHeroHtml}
+      </div>
+      <div class="hero-card">
+        <div class="label-cap">Worth today</div>
+        <div class="hero-val num">${fmtMoney(pf.totalWorth)}</div>
+        <div class="hero-sub">Cash ${fmtMoney(pf.totalCash)} included</div>
+      </div>
+      <div class="hero-card">
+        <div class="label-cap">Made since start</div>
+        ${madeSinceStartHtml}
+      </div>
+      <div class="hero-card">
+        <div class="label-cap">Profit vs what you paid</div>
+        <div class="hero-val num ${clsSign(pf.totalProfit)}">${fmtMoney(pf.totalProfit, true)}</div>
+        <div class="hero-sub ${clsSign(pf.totalProfitPct)}">${fmtPct(pf.totalProfitPct)}</div>
+      </div>
+      <div class="hero-card">
+        <div class="label-cap">Positions</div>
+        <div class="hero-val num">${pf.holdings.length}</div>
+        <div class="hero-sub">Across ${pf.accounts.length} accounts · ${Object.keys(pf.byBroker).length} brokers</div>
+      </div>
+    </div>
+
+    <!-- Benchmark + Net Worth -->
+    <div class="grid-2">
+      <div class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title">You vs US Benchmarks</h2>
+          <span class="faint" style="font-size:12px">Price return · current mix backtest</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Series</th><th class="right">1M</th><th class="right">3M</th><th class="right">6M</th><th class="right">1Y</th></tr></thead>
+            <tbody>${benchRows}</tbody>
+          </table>
+        </div>
+        <div class="footnote">Backtest note: prices today's share counts backwards through history (holding newer assets flat at their first known price). It ignores past trades, deposits, withdrawals, and dividends — not a record of actual past trades.</div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title">Net Worth Over Time</h2>
+          <div class="controls-row" style="margin-bottom:0">${rangeChips}</div>
+        </div>
+        <div style="margin-bottom:10px;font-size:13px">
+          <span class="muted">Estimated ${esc(activeR.lbl)} move (current mix backtest): </span>
+          ${madeCalc ? `<strong class="num ${clsSign(madeCalc.dollarDiff)}">${fmtMoney(madeCalc.dollarDiff, true)} (${fmtPct(madeCalc.pctDiff)})</strong>` : `<span class="faint">${STATE.offline ? "Unavailable in offline mode" : "Loading history…"}</span>`}
+        </div>
+        <div id="dashNetWorthChart" class="chart-svg-box"></div>
+        <div class="footnote">Saves one real snapshot per day you open the tracker. On day one there is one dot — it never invents history it didn't observe.</div>
+      </div>
+    </div>
+
+    <!-- Movers & Dollar Drivers -->
+    <div class="grid-2">
+      <div class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title">What's Driving Today's Move (by Dollar Impact)</h2>
+          <span class="faint" style="font-size:12px">Shares × today's per-share change</span>
+        </div>
+        ${driversHtml}
+        <div class="footnote">Ranked by dollar impact rather than percent: a small position moving 10% moves your wealth far less than a core holding moving 1%.</div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title">Today's Movers (by %)</h2>
+          <span class="faint" style="font-size:12px">Click any ticker for full chart</span>
+        </div>
+        ${STATE.offline ? `<div class="empty-state">Offline mode uses CSV snapshot prices, so there is no "yesterday" quote to compare against.</div>` : `
+        <div class="grid-2" style="gap:14px">
+          <div>
+            <div class="label-cap pos">Top Gainers</div>
+            ${moverList(topGainers, "No positive movers right now.")}
+          </div>
+          <div>
+            <div class="label-cap neg">Top Losers</div>
+            ${moverList(topLosers, "No declining holdings right now.")}
+          </div>
+        </div>`}
+        <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border)">
+          <div class="panel-head" style="margin-bottom:8px">
+            <h3 class="panel-title" style="font-size:14px">Your Price-Level Ladder (Nearest Levels)</h3>
+            <button class="btn sm" data-goto="alerts">Edit levels</button>
+          </div>
+          ${ladderRows ? `<div class="table-wrap"><table><thead><tr><th>Symbol</th><th class="right">Price</th><th class="right">Nearest Below</th><th class="right">Nearest Above</th></tr></thead><tbody>${ladderRows}</tbody></table></div>`
+            : `<div class="empty-state">No price levels set yet. Add your own check levels in the Alerts tab.</div>`}
+        </div>
+      </div>
+    </div>
+
+    <!-- Three Donuts -->
+    <div class="grid-3">
+      <div class="panel"><div class="label-cap" style="margin-bottom:10px">By Asset Class</div>${renderDonutSVG(assetEntries)}</div>
+      <div class="panel"><div class="label-cap" style="margin-bottom:10px">By Broker</div>${renderDonutSVG(brokerEntries)}</div>
+      <div class="panel"><div class="label-cap" style="margin-bottom:10px">Top Holdings</div>${renderDonutSVG(topHoldingsEntries)}</div>
+    </div>
+
+    <!-- Honest Limits Panel (Required on Dashboard) -->
+    <div class="panel">
+      <div class="panel-head">
+        <h2 class="panel-title">What This Tracker Can't Do (Honest Limits)</h2>
+        <button class="btn sm" data-goto="limits">Full Privacy &amp; Network Audit</button>
+      </div>
+      <ul class="limits-grid" style="margin:0;padding-left:18px">
+        <li><strong>Not investment advice:</strong> Reports numbers and your own levels only. Nothing ranked or flagged is a recommendation to buy or sell.</li>
+        <li><strong>Not tax software:</strong> No IRS wash-sale rules, no Form 1099-B/8949 tax lot accounting. Cost basis comes strictly from your broker CSVs.</li>
+        <li><strong>Does not auto-sync:</strong> CSV exports are point-in-time snapshots. After you trade at ML, Schwab, IBKR, or Robinhood, numbers are stale until you re-export or add a correction.</li>
+        <li><strong>Broker is the system of record:</strong> Free Yahoo Finance quotes can be delayed, wrong, or missing. If numbers disagree, your broker always wins.</li>
+        <li><strong>No broker login or trade execution:</strong> Never asks for brokerage passwords or API keys and cannot place orders.</li>
+        <li><strong>Alerts only fire while open:</strong> Browser alerts and notifications work only while this dashboard tab is open — not a background push service.</li>
+      </ul>
+    </div>
+  `;
+}
+
+// ============================================================================
+// TAB 2: ☰ LIST & TAB 3: ▦ CARDS
+// ============================================================================
+function getFilteredHoldings(pf) {
+  const f = STATE.filters;
+  const q = (f.search || "").trim().toLowerCase();
+  let arr = pf.holdings.filter(h => {
+    if (q && !(h.symbol.toLowerCase().includes(q) || (h.name || "").toLowerCase().includes(q))) return false;
+    if (f.broker !== "ALL" && !h.brokers.includes(f.broker)) return false;
+    if (f.owner !== "ALL" && !h.owners.includes(f.owner)) return false;
+    if (f.type !== "ALL" && h.asset_type !== f.type) return false;
+    return true;
+  });
+  const dir = f.sortDir || -1;
+  const key = f.sortKey || "value";
+  arr.sort((a, b) => {
+    const va = a[key], vb = b[key];
+    if (typeof va === "string" || typeof vb === "string") return String(va || "").localeCompare(String(vb || "")) * dir;
+    return ((va ?? -1e18) - (vb ?? -1e18)) * dir;
+  });
+  return arr;
+}
+
+function renderFilterBar(pf) {
+  const f = STATE.filters;
+  const brokers = ["ALL", ...Array.from(new Set(pf.accounts.map(a => a.broker)))];
+  const owners = ["ALL", ...pf.owners.map(o => o.owner)];
+  const types = ["ALL", "Stock", "ETF", "Crypto", "Fixed Income", "Mutual Fund"];
+
+  const chipGroup = (list, activeVal, attr) => list.map(v =>
+    `<button class="chip btn ${activeVal === v ? "active" : ""}" data-${attr}="${esc(v)}">${esc(v === "ALL" ? "All" : v)}</button>`
+  ).join("");
+
+  return `<div class="panel" style="padding:12px 16px">
+    <div class="controls-row" style="margin-bottom:8px">
+      <input type="text" id="filterSearch" value="${esc(f.search || "")}" placeholder="Search ticker or company…" style="width:220px">
+      <span class="faint" style="font-size:12px">Broker:</span>${chipGroup(brokers, f.broker, "fbroker")}
+    </div>
+    <div class="controls-row" style="margin-bottom:0">
+      <span class="faint" style="font-size:12px">Owner:</span>${chipGroup(owners, f.owner, "fowner")}
+      <span class="faint" style="font-size:12px;margin-left:8px">Type:</span>${chipGroup(types, f.type, "ftype")}
+    </div>
+  </div>`;
+}
+
+function analystBadgeHtml(sym) {
+  const ex = STATE.extras[sym];
+  if (!ex || !ex.recommendation || ex.recommendation === "none") return "";
+  const r = ex.recommendation.replace(/_/g, " ");
+  const cls = (r.includes("buy")) ? "pos" : (r.includes("sell") || r.includes("underperform")) ? "neg" : "";
+  return ` <span class="badge ${cls}" title="Third-party analyst consensus (cached 24h) — opinions, not findings">${esc(r)}</span>`;
+}
+
+function renderList(pf) {
+  const rows = getFilteredHoldings(pf);
+  const f = STATE.filters;
+  const sortArrow = k => f.sortKey === k ? (f.sortDir > 0 ? " ▲" : " ▼") : "";
+
+  let totVal = 0, totCost = 0, totProfit = 0;
+  const tbody = rows.map(h => {
+    totVal += h.value; totCost += h.cost; totProfit += h.profit;
+    const isExp = !!STATE.expandedSymbols[h.symbol];
+    const multiLot = h.lots.length > 1;
+    const mainRow = `<tr>
+      <td>
+        <div style="display:flex;align-items:center;gap:6px">
+          <button class="btn sm" data-expand="${esc(h.symbol)}" title="Show per-account lots" style="padding:2px 6px">${isExp ? "▾" : "▸"}</button>
+          <div>
+            <button class="sym-link" data-chart="${esc(h.symbol)}">${esc(h.symbol)}</button>${analystBadgeHtml(h.symbol)}
+            <span class="sym-name">${esc(h.name)} · ${esc(h.brokers.join(", "))}</span>
+          </div>
+        </div>
+      </td>
+      <td><button class="spark-btn" data-chart="${esc(h.symbol)}" title="Open interactive chart">${renderSparklineSVG(h.series)}</button></td>
+      <td class="right num">${fmtMoney(h.price)}${h.extended ? ' <span class="badge accent">EXT</span>' : ""}</td>
+      <td class="right num ${clsSign(h.dayPct)}">${h.dayPct != null ? fmtPct(h.dayPct) : "—"}</td>
+      <td class="right num">${fmtQty(h.quantity)}</td>
+      <td class="right num muted">${fmtMoney(h.avgCost)}</td>
+      <td class="right num strong">${fmtMoney(h.value)}</td>
+      <td class="right num muted">${h.weight.toFixed(1)}%</td>
+      <td class="right num ${clsSign(h.profit)}">${fmtMoney(h.profit, true)}<div style="font-size:12px">${fmtPct(h.profitPct)}</div></td>
+    </tr>`;
+
+    if (!isExp) return mainRow;
+    const subRows = h.lots.map(l => `<tr class="lot-subrow">
+      <td colspan="4" style="padding-left:38px">↳ ${esc(l.broker)} · ${esc(maskText(l.account_name, l.account_type))} <span class="badge">${esc(l.tax_status)}</span>${l.is_joint ? ' <span class="badge">Joint</span>' : ""}</td>
+      <td class="right num">${fmtQty(l.quantity)}</td>
+      <td class="right num">${fmtMoney(l.avg_cost)}</td>
+      <td class="right num">${fmtMoney(l.value)}</td>
+      <td class="right num">${pf.totalWorth > 0 ? (l.value / pf.totalWorth * 100).toFixed(1) : "0.0"}%</td>
+      <td class="right num ${clsSign(l.profit)}">${fmtMoney(l.profit, true)} (${fmtPct(l.profitPct)})</td>
+    </tr>`).join("");
+    return mainRow + subRows;
+  }).join("");
+
+  const totPct = totCost > 0 ? (totProfit / totCost * 100) : 0;
+  return `
+    ${renderFilterBar(pf)}
+    <div class="panel">
+      ${rows.length ? `<div class="table-wrap"><table>
+        <thead><tr>
+          <th class="sortable" data-sort="symbol">Holding${sortArrow("symbol")}</th>
+          <th>1M Trend</th>
+          <th class="right sortable" data-sort="price">Price${sortArrow("price")}</th>
+          <th class="right sortable" data-sort="dayPct">Day %${sortArrow("dayPct")}</th>
+          <th class="right sortable" data-sort="quantity">Shares${sortArrow("quantity")}</th>
+          <th class="right sortable" data-sort="avgCost">Avg Cost${sortArrow("avgCost")}</th>
+          <th class="right sortable" data-sort="value">Worth Today${sortArrow("value")}</th>
+          <th class="right sortable" data-sort="weight">% Port.${sortArrow("weight")}</th>
+          <th class="right sortable" data-sort="profit">Profit${sortArrow("profit")}</th>
+        </tr></thead>
+        <tbody>${tbody}</tbody>
+        <tfoot><tr>
+          <td colspan="6">Filtered Total (${rows.length} holdings)</td>
+          <td class="right num">${fmtMoney(totVal)}</td>
+          <td class="right num">${pf.totalWorth > 0 ? (totVal / pf.totalWorth * 100).toFixed(1) : "0.0"}%</td>
+          <td class="right num ${clsSign(totProfit)}">${fmtMoney(totProfit, true)} (${fmtPct(totPct)})</td>
+        </tr></tfoot>
+      </table></div>` : `<div class="empty-state">No holdings match your current search or filter chips.</div>`}
+      <div class="footnote">Click ▸ on any row to inspect individual broker/account lots. Analyst rating badges are third-party opinions cached once per day, not recommendations.</div>
+    </div>
+  `;
+}
+
+function renderCards(pf) {
+  const rows = getFilteredHoldings(pf);
+  const cards = rows.map(h => `
+    <div class="panel" style="margin-bottom:0">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:8px">
+        <div>
+          <button class="sym-link" style="font-size:16px" data-chart="${esc(h.symbol)}">${esc(h.symbol)}</button>${analystBadgeHtml(h.symbol)}
+          <div class="sym-name">${esc(h.name)}</div>
+        </div>
+        <div class="right">
+          <div class="num strong" style="font-size:16px">${fmtMoney(h.price)}</div>
+          <div class="num ${clsSign(h.dayPct)}" style="font-size:12px">${h.dayPct != null ? fmtPct(h.dayPct) : "CSV"}</div>
+        </div>
+      </div>
+      <button class="spark-btn" style="width:100%;margin:6px 0 10px" data-chart="${esc(h.symbol)}">${renderSparklineSVG(h.series, 240, 52)}</button>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12px">
+        <div><div class="faint">WORTH TODAY</div><div class="num strong" style="font-size:14px">${fmtMoney(h.value)}</div></div>
+        <div class="right"><div class="faint">PROFIT</div><div class="num strong ${clsSign(h.profit)}" style="font-size:14px">${fmtMoney(h.profit, true)} (${fmtPct(h.profitPct)})</div></div>
+        <div><div class="faint">SHARES / AVG</div><div class="num muted">${fmtQty(h.quantity)} @ ${fmtMoney(h.avgCost)}</div></div>
+        <div class="right"><div class="faint">BROKERS</div><div class="muted">${esc(h.brokers.join(", "))}</div></div>
+      </div>
+    </div>
+  `).join("");
+  return `${renderFilterBar(pf)}<div class="cards-grid">${cards || `<div class="empty-state">No holdings match your current filter.</div>`}</div>`;
+}
+
+// ============================================================================
+// TAB 4: 🏦 ACCOUNTS
+// ============================================================================
+function renderAccounts(pf) {
+  const cards = pf.accounts.map(a => {
+    const isCollapsed = !!STATE.collapsedAccounts[a.account_id];
+    const rows = a.lots.sort((x, y) => y.value - x.value).map(l => `<tr>
+      <td><button class="sym-link" data-chart="${esc(l.symbol)}">${esc(l.symbol)}</button> <span class="faint">${esc(l.name)}</span></td>
+      <td class="right num">${fmtQty(l.quantity)}</td>
+      <td class="right num">${fmtMoney(l.price)}</td>
+      <td class="right num muted">${fmtMoney(l.cost_basis)}</td>
+      <td class="right num strong">${fmtMoney(l.value)}</td>
+      <td class="right num ${clsSign(l.profit)}">${fmtMoney(l.profit, true)} (${fmtPct(l.profitPct)})</td>
+    </tr>`).join("");
+
+    return `<div class="acct-card">
+      <div class="acct-head" data-toggle-acct="${esc(a.account_id)}">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          <span class="strong">${isCollapsed ? "▸" : "▾"} ${esc(a.broker)} — ${esc(maskText(a.account_name, a.account_type))}</span>
+          <span class="badge">${esc(a.account_type)}</span>
+          <span class="badge ${a.tax_status === "Tax-Advantaged" ? "pos" : ""}">${esc(a.tax_status)}</span>
+          ${a.is_joint ? '<span class="badge accent">Joint · counted once</span>' : ""}
+        </div>
+        <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+          <span class="faint" style="font-size:12px">Cash: <strong class="num text">${fmtMoney(a.cash)}</strong></span>
+          <span class="num strong" style="font-size:16px">${fmtMoney(a.total)}</span>
+          <span class="num ${clsSign(a.profit)}">${fmtMoney(a.profit, true)} (${fmtPct(a.profitPct)})</span>
+          <button class="btn sm" data-compare-acct="${esc(a.account_id)}">Chart vs SPY</button>
+        </div>
+      </div>
+      ${isCollapsed ? "" : `<div class="acct-body">
+        <div class="table-wrap"><table>
+          <thead><tr><th>Holding</th><th class="right">Shares</th><th class="right">Price</th><th class="right">What You Paid</th><th class="right">Worth Today</th><th class="right">Profit</th></tr></thead>
+          <tbody>
+            ${rows}
+            <tr><td class="muted">Uninvested Cash</td><td class="right muted">—</td><td class="right muted">$1.00</td><td class="right num muted">${fmtMoney(a.cash)}</td><td class="right num strong">${fmtMoney(a.cash)}</td><td class="right muted">—</td></tr>
+          </tbody>
+        </table></div>
+      </div>`}
+    </div>`;
+  }).join("");
+
+  return `
+    <div class="controls-row" style="justify-content:space-between">
+      <div class="muted">Grouped across Merrill Edge (ml.com), Charles Schwab, IBKR &amp; Robinhood. Joint accounts are counted once in totals.</div>
+      <div class="controls-row" style="margin-bottom:0">
+        <button class="btn sm" id="btnExpandAllAcct">Expand All</button>
+        <button class="btn sm" id="btnCollapseAllAcct">Collapse All</button>
+      </div>
+    </div>
+    ${cards || `<div class="empty-state">No accounts loaded yet. Click "+ Import CSV / Corrections" to add your US broker exports.</div>`}
+  `;
+}
+
+// ============================================================================
+// TAB 5: ★ WATCHLIST
+// ============================================================================
+function renderWatchlist() {
+  const groups = {};
+  (STATE.watchlist || []).forEach(w => {
+    const g = w.group || "General";
+    if (!groups[g]) groups[g] = [];
+    groups[g].push(w);
+  });
+
+  const groupHtml = Object.entries(groups).map(([gName, items]) => {
+    const rows = items.map(w => {
+      const q = STATE.quotes[w.symbol] || {};
+      const p = q.price, dp = q.day_change_pct, dc = q.day_change;
+      return `<tr>
+        <td><button class="sym-link" data-chart="${esc(w.symbol)}">${esc(w.symbol)}</button> <span class="faint">${esc(q.name || "")}</span></td>
+        <td><button class="spark-btn" data-chart="${esc(w.symbol)}">${renderSparklineSVG(q.series || [])}</button></td>
+        <td class="right num strong">${p != null ? fmtMoney(p) : "—"}</td>
+        <td class="right num ${clsSign(dp)}">${dp != null ? `${fmtMoney(dc, true)} (${fmtPct(dp)})` : "—"}</td>
+        <td class="right"><button class="btn sm danger" data-rm-watch="${esc(w.symbol)}">Remove</button></td>
+      </tr>`;
+    }).join("");
+    return `<div class="panel">
+      <div class="panel-head"><h3 class="panel-title">${esc(gName)} (${items.length})</h3></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Ticker</th><th>Trend</th><th class="right">Price</th><th class="right">Today</th><th class="right">Action</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table></div>
+    </div>`;
+  }).join("");
+
+  return `
+    <div class="panel">
+      <div class="controls-row" style="margin-bottom:0">
+        <input type="text" id="wlSym" placeholder="Ticker (e.g. PLTR, JPM)" style="width:180px">
+        <input type="text" id="wlGroup" placeholder="Group (e.g. US Tech)" value="General" style="width:180px">
+        <button class="btn primary" id="btnAddWatch">Add to Watchlist</button>
+      </div>
+      <div class="footnote">Privacy reminder: Watchlist tickers are sent to Yahoo Finance alongside portfolio tickers to fetch live quotes, revealing which symbols you are watching.</div>
+    </div>
+    ${groupHtml || `<div class="empty-state">Your watchlist is empty. Add any US stock, ETF, or crypto ticker above to track live prices and charts.</div>`}
+  `;
+}
+
+// ============================================================================
+// TAB 6: 🔔 ALERTS + PRICE-LEVEL LADDER
+// ============================================================================
+function renderAlerts(pf) {
+  const priceMap = {};
+  pf.holdings.forEach(h => priceMap[h.symbol] = h.price);
+  Object.entries(STATE.quotes).forEach(([s, q]) => { if (q && q.price != null) priceMap[s] = q.price; });
+
+  const alertRows = (STATE.alerts || []).map(a => {
+    const live = priceMap[a.symbol];
+    const hit = live != null && ((a.direction === "above" && live >= a.target) || (a.direction === "below" && live <= a.target));
+    const dist = (live != null && live > 0) ? ((a.target - live) / live * 100) : null;
+    return `<tr>
+      <td><button class="sym-link" data-chart="${esc(a.symbol)}">${esc(a.symbol)}</button></td>
+      <td>${a.direction === "above" ? "Rises to ≥" : "Falls to ≤"}</td>
+      <td class="right num strong">${fmtMoney(a.target)}</td>
+      <td class="right num">${live != null ? fmtMoney(live) : "—"}</td>
+      <td class="right num muted">${dist != null ? fmtPct(dist) : "—"}</td>
+      <td><span class="badge ${hit ? "pos" : ""}">${hit ? "HIT" : "Waiting"}</span></td>
+      <td class="right"><button class="btn sm danger" data-rm-alert="${esc(a.id)}">Remove</button></td>
+    </tr>`;
+  }).join("");
+
+  // Price-Level Ladder section
+  const ladderBlocks = Object.entries(STATE.ladder || {}).map(([sym, levels]) => {
+    const live = priceMap[sym];
+    const sorted = [...levels].sort((a, b) => a.price - b.price);
+    const items = sorted.map((lv, idx) => {
+      const dist = (live && live > 0) ? ((lv.price - live) / live * 100) : null;
+      const side = live != null ? (lv.price <= live ? "Below / At" : "Above") : "—";
+      return `<tr>
+        <td class="num strong">${fmtMoney(lv.price)}</td>
+        <td class="muted">${side}</td>
+        <td class="right num ${clsSign(dist)}">${dist != null ? fmtPct(dist) : "—"}</td>
+        <td class="muted">${esc(lv.note || "")}</td>
+        <td class="faint">${esc(lv.hit_date || "Not hit")}</td>
+        <td class="right"><button class="btn sm danger" data-rm-ladder="${esc(sym)}::${idx}">×</button></td>
+      </tr>`;
+    }).join("");
+    return `<div style="margin-bottom:14px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+        <div><button class="sym-link" data-chart="${esc(sym)}">${esc(sym)}</button> <span class="muted">Live: ${live != null ? fmtMoney(live) : "—"}</span></div>
+      </div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Level</th><th>Position</th><th class="right">Distance</th><th>Note</th><th>Date Hit</th><th class="right"></th></tr></thead>
+        <tbody>${items}</tbody>
+      </table></div>
+    </div>`;
+  }).join("");
+
+  return `
+    <div class="panel">
+      <div class="panel-head">
+        <h2 class="panel-title">Price Alerts</h2>
+        <span class="faint" style="font-size:12px">Fires only while this page is open — not a background notification service</span>
+      </div>
+      <div class="controls-row">
+        <input type="text" id="alSym" placeholder="Symbol (e.g. NVDA)" style="width:140px">
+        <select id="alDir"><option value="above">Rises to (≥)</option><option value="below">Falls to (≤)</option></select>
+        <input type="number" step="0.01" id="alTarget" placeholder="Target USD" style="width:140px">
+        <button class="btn primary" id="btnAddAlert">Add Alert</button>
+      </div>
+      ${alertRows ? `<div class="table-wrap"><table>
+        <thead><tr><th>Symbol</th><th>Condition</th><th class="right">Target</th><th class="right">Live Price</th><th class="right">Distance</th><th>Status</th><th class="right"></th></tr></thead>
+        <tbody>${alertRows}</tbody>
+      </table></div>` : `<div class="empty-state">No price alerts configured yet. Add one above to monitor a target while the dashboard is open.</div>`}
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <h2 class="panel-title">Price-Level Ladder (Your Own Reference Levels)</h2>
+        <span class="faint" style="font-size:12px">Neutral reference levels — no buy/sell advice</span>
+      </div>
+      <div class="controls-row">
+        <input type="text" id="ladSym" placeholder="Symbol (e.g. AAPL)" style="width:130px">
+        <input type="number" step="0.01" id="ladPrice" placeholder="Level Price ($)" style="width:140px">
+        <input type="text" id="ladNote" placeholder="Note (e.g. Break-even)" style="width:200px">
+        <button class="btn primary" id="btnAddLadder">Add Level</button>
+      </div>
+      ${ladderBlocks || `<div class="empty-state">No price levels yet. Levels added here also appear in the Dashboard ladder tile.</div>`}
+    </div>
+  `;
+}
+
+// ============================================================================
+// TAB 7: 📅 CATALYSTS
+// ============================================================================
+function renderCatalysts(pf) {
+  const events = [];
+  const nowMs = Date.now();
+  const limitMs = nowMs + 75 * 86400 * 1000;
+
+  pf.holdings.forEach(h => {
+    const ex = STATE.extras[h.symbol];
+    if (ex && ex.earnings_date) {
+      const ts = ex.earnings_date_ts ? ex.earnings_date_ts * 1000 : Date.parse(ex.earnings_date);
+      if (!isNaN(ts) && ts >= nowMs - 86400000 && ts <= limitMs) {
+        events.push({
+          date: ex.earnings_date,
+          what: `${h.symbol} Earnings`,
+          detail: `${h.name} quarterly results (Yahoo estimate — dates move)`,
+          impact: "Quarterly revenue, margins, and forward guidance often trigger sharp single-day moves.",
+          source: "Yahoo Finance (estimated)",
+          customId: null,
+        });
+      }
+    }
+  });
+
+  (STATE.catalystsCustom || []).forEach(c => {
+    events.push({
+      date: c.date,
+      what: c.title,
+      detail: c.detail,
+      impact: c.impact,
+      source: c.source || "User-maintained local schedule",
+      customId: c.id,
+    });
+  });
+  events.sort((a, b) => String(a.date).localeCompare(String(b.date)));
+
+  const rows = events.map(e => `<tr>
+    <td class="num strong">${esc(e.date)}</td>
+    <td class="strong">${esc(e.what)}</td>
+    <td class="muted" style="white-space:normal;max-width:280px">${esc(e.detail)}</td>
+    <td class="muted" style="white-space:normal;max-width:300px">${esc(e.impact)}</td>
+    <td><span class="badge">${esc(e.source)}</span>${e.customId ? ` <button class="btn sm danger" data-rm-cat="${esc(e.customId)}">×</button>` : ""}</td>
+  </tr>`).join("");
+
+  return `
+    <div class="panel">
+      <div class="panel-head">
+        <div>
+          <h2 class="panel-title">Upcoming Catalysts</h2>
+          <div class="muted" style="font-size:12px">A schedule, not a prediction. Earnings dates are third-party estimates that frequently shift.</div>
+        </div>
+      </div>
+      <div class="controls-row">
+        <input type="date" id="catDate">
+        <input type="text" id="catTitle" placeholder="Event (e.g. FOMC Decision)" style="width:190px">
+        <input type="text" id="catDetail" placeholder="Detail" style="width:200px">
+        <input type="text" id="catImpact" placeholder="Typical impact in plain English" style="flex:1;min-width:180px">
+        <button class="btn primary sm" id="btnAddCat">Add Personal Event</button>
+      </div>
+      ${rows ? `<div class="table-wrap"><table>
+        <thead><tr><th>Date</th><th>What</th><th>Detail</th><th>Typical Impact</th><th>Source</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table></div>` : `<div class="empty-state">No upcoming earnings or scheduled events in the next 75 days. Add your own macro dates above.</div>`}
+    </div>
+  `;
+}
+
+// ============================================================================
+// TAB 8: 🎯 HEALTH
+// ============================================================================
+function renderHealth(pf) {
+  const sorted = [...pf.holdings].sort((a, b) => b.value - a.value);
+  const top1 = sorted[0]?.weight || 0;
+  const top3 = sorted.slice(0, 3).reduce((s, h) => s + h.weight, 0);
+  const top5 = sorted.slice(0, 5).reduce((s, h) => s + h.weight, 0);
+
+  const shelteredPct = pf.totalWorth > 0 ? (pf.shelteredVal / pf.totalWorth * 100) : 0;
+  const taxablePct = pf.totalWorth > 0 ? (pf.taxableVal / pf.totalWorth * 100) : 0;
+
+  const winners = [...pf.holdings].sort((a, b) => b.profit - a.profit).slice(0, 5);
+  const underwater = pf.holdings.filter(h => h.profit < 0).sort((a, b) => a.profit - b.profit);
+
+  const savTarget = Number(STATE.goals.savings_target || 250000);
+  const savPct = savTarget > 0 ? Math.min(100, (pf.totalWorth / savTarget * 100)) : 0;
+
+  const brokerRows = Object.entries(pf.byBroker).sort((a, b) => b[1] - a[1]).map(([b, v]) => {
+    const pct = pf.totalWorth > 0 ? (v / pf.totalWorth * 100) : 0;
+    return `<div class="impact-row" style="grid-template-columns:130px 1fr 110px">
+      <span class="strong">${esc(b)}</span>
+      <div class="bar-track"><div class="bar-fill acc-bg" style="width:${pct.toFixed(1)}%"></div></div>
+      <div class="right num">${fmtMoney(v)} <span class="faint">(${pct.toFixed(1)}%)</span></div>
+    </div>`;
+  }).join("");
+
+  return `
+    <div class="banner info"><div><strong>Analysis and considerations, not directives.</strong> A descriptive breakdown of where your money sits across accounts and positions. This computes no tax and is not financial or tax advice.</div></div>
+
+    <div class="grid-3">
+      <div class="panel">
+        <div class="label-cap">Concentration Risk</div>
+        <div style="margin-top:8px">
+          <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--divider)"><span>Top 1 Holding (${esc(sorted[0]?.symbol || "—")})</span><strong class="num">${top1.toFixed(1)}%</strong></div>
+          <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--divider)"><span>Top 3 Holdings</span><strong class="num">${top3.toFixed(1)}%</strong></div>
+          <div style="display:flex;justify-content:space-between;padding:6px 0"><span>Top 5 Holdings</span><strong class="num">${top5.toFixed(1)}%</strong></div>
+        </div>
+        <div class="footnote">Shows how much of your total worth sits in your largest positions.</div>
+      </div>
+
+      <div class="panel">
+        <div class="label-cap">Tax-Advantaged vs Taxable Split</div>
+        <div style="margin-top:8px">
+          <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--divider)"><span>Tax-Advantaged (IRA / Roth / 401k)</span><strong class="num">${fmtMoney(pf.shelteredVal)} (${shelteredPct.toFixed(1)}%)</strong></div>
+          <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--divider)"><span>Taxable (Individual / Joint / Margin / Crypto)</span><strong class="num">${fmtMoney(pf.taxableVal)} (${taxablePct.toFixed(1)}%)</strong></div>
+          <div style="display:flex;justify-content:space-between;padding:6px 0"><span>Uninvested Cash</span><strong class="num">${fmtMoney(pf.totalCash)} (${pf.totalWorth > 0 ? (pf.totalCash/pf.totalWorth*100).toFixed(1) : "0.0"}%)</strong></div>
+        </div>
+        <div class="footnote">Classification is inferred from account names in your CSV exports.</div>
+      </div>
+
+      <div class="panel">
+        <div class="label-cap">Savings-Target Progress (Pure Arithmetic)</div>
+        <div class="controls-row" style="margin-top:8px">
+          <label class="faint" style="font-size:12px" for="healthTargetInput">Target ($):</label>
+          <input type="number" id="healthTargetInput" value="${savTarget}" step="10000" style="width:130px">
+          <button class="btn sm" id="btnSaveHealthTarget">Update</button>
+        </div>
+        <div class="bar-track" style="height:12px;margin:8px 0"><div class="bar-fill pos-bg" style="width:${savPct.toFixed(1)}%"></div></div>
+        <div class="num strong">${savPct.toFixed(1)}% of ${fmtMoney(savTarget)} <span class="muted">(${fmtMoney(Math.max(0, savTarget - pf.totalWorth))} remaining)</span></div>
+        <div class="footnote">Current worth divided by target — no assumed return and no projection.</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="label-cap" style="margin-bottom:8px">Broker Exposure (Merrill Edge · Charles Schwab · IBKR · Robinhood)</div>
+      ${brokerRows}
+    </div>
+
+    <div class="grid-2">
+      <div class="panel">
+        <h3 class="panel-title" style="margin-bottom:10px">Biggest Dollar Contributors</h3>
+        ${winners.map(h => `<div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--divider)">
+          <button class="sym-link" data-chart="${esc(h.symbol)}">${esc(h.symbol)} <span class="faint">${esc(h.name)}</span></button>
+          <span class="num strong ${clsSign(h.profit)}">${fmtMoney(h.profit, true)} (${fmtPct(h.profitPct)})</span>
+        </div>`).join("")}
+      </div>
+      <div class="panel">
+        <h3 class="panel-title" style="margin-bottom:10px">Underwater Positions (${underwater.length})</h3>
+        ${underwater.length ? underwater.map(h => `<div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--divider)">
+          <button class="sym-link" data-chart="${esc(h.symbol)}">${esc(h.symbol)} <span class="faint">worth ${fmtMoney(h.value)}</span></button>
+          <span class="num strong neg">${fmtMoney(h.profit, true)} (${fmtPct(h.profitPct)})</span>
+        </div>`).join("") : `<div class="empty-state">No holdings are currently below what you paid.</div>`}
+      </div>
+    </div>
+  `;
+}
+
+// ============================================================================
+// TAB 9: 🔬 ANALYTICS
+// ============================================================================
+function renderAnalytics(pf) {
+  const flagged = [];
+  const nowMs = Date.now();
+  pf.holdings.forEach(h => {
+    const reasons = [];
+    const ex = STATE.extras[h.symbol] || {};
+    if (!STATE.offline && h.dayPct != null && h.typicalMove && Math.abs(h.dayPct) > Math.max(2.0, h.typicalMove * 1.8)) {
+      reasons.push(`Moved ${fmtPct(h.dayPct)} today vs its typical ±${h.typicalMove.toFixed(1)}% daily move.`);
+    }
+    if (ex.earnings_date_ts) {
+      const daysToEarn = Math.round((ex.earnings_date_ts * 1000 - nowMs) / 86400000);
+      if (daysToEarn >= 0 && daysToEarn <= 14) {
+        reasons.push(`Estimated earnings in ${daysToEarn} days (${ex.earnings_date}).`);
+      }
+    }
+    if (ex.recommendation && ["sell", "strong_sell", "underperform"].includes(ex.recommendation)) {
+      reasons.push(`Analyst consensus is "${ex.recommendation.replace(/_/g, " ")}" (third-party opinion).`);
+    }
+    if (h.profitPct <= -15) {
+      reasons.push(`Currently ${fmtPct(h.profitPct)} (${fmtMoney(h.profit, true)}) below book cost.`);
+    }
+    if (reasons.length) {
+      flagged.push({ holding: h, reasons, headlines: ex.headlines || [] });
+    }
+  });
+
+  if (!flagged.length) {
+    return `<div class="panel"><div class="empty-state">Nothing in your portfolio is flagged for unusual volatility, imminent earnings (within 14 days), weak consensus, or deep drawdown right now. That is a quiet day — check back when markets move.</div></div>`;
+  }
+
+  return `
+    <div class="footnote" style="margin-top:0;margin-bottom:12px">Attention cards highlight holdings with unusual daily moves, near-term earnings, weak third-party consensus, or >15% drawdowns. Headlines are ordinary outbound links — nothing about your portfolio goes with them.</div>
+    <div class="cards-grid">
+      ${flagged.map(f => `<div class="panel" style="margin-bottom:0">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+          <button class="sym-link" style="font-size:16px" data-chart="${esc(f.holding.symbol)}">${esc(f.holding.symbol)}</button>
+          <span class="num ${clsSign(f.holding.dayPct)}">${fmtMoney(f.holding.price)} (${f.holding.dayPct != null ? fmtPct(f.holding.dayPct) : "CSV"})</span>
+        </div>
+        <ul style="margin:0 0 10px;padding-left:16px;font-size:13px;color:var(--text)">
+          ${f.reasons.map(r => `<li style="margin-bottom:4px">${esc(r)}</li>`).join("")}
+        </ul>
+        <div class="label-cap">Recent Headlines</div>
+        ${f.headlines.length ? `<ul style="margin:4px 0 0;padding-left:16px;font-size:12px">
+          ${f.headlines.slice(0, 3).map(hl => `<li style="margin-bottom:4px"><a href="${esc(hl.link)}" target="_blank" rel="noopener noreferrer" style="color:var(--accent);text-decoration:none">${esc(hl.title)}</a></li>`).join("")}
+        </ul>` : `<div class="faint" style="font-size:12px">${STATE.offline || STATE.noExtras ? "Headlines disabled in offline / --no-extras mode." : "No recent RSS headlines returned for this symbol."}</div>`}
+      </div>`).join("")}
+    </div>
+  `;
+}
+
+// ============================================================================
+// TAB 10: 🧮 FORMULAS (PART 2 UPGRADES #5 & #9 — LIVE ADJUSTABLE DCF)
+// ============================================================================
+function renderFormulas(pf) {
+  const equities = pf.holdings.filter(h => h.asset_type === "Stock");
+  const rows = equities.map(h => {
+    const ex = STATE.extras[h.symbol] || {};
+    const fm = ex.formulas || {};
+    const fund = ex.fundamentals || {};
+    const liveDcf = calcLiveDCF(fund);
+    const dcfDiff = (liveDcf != null && h.price > 0) ? ((liveDcf - h.price) / h.price * 100) : null;
+
+    return `<tr>
+      <td><button class="sym-link" data-chart="${esc(h.symbol)}">${esc(h.symbol)}</button><span class="sym-name">${esc(ex.sector || h.name)}</span></td>
+      <td class="right num">${fmtMoney(h.price)}</td>
+      <td class="right num" title="${esc(fm.graham_note || "")}">${fm.graham != null ? fmtMoney(fm.graham) : '<span class="faint">—</span>'}</td>
+      <td class="right num" title="${esc(fm.peg_note || "")}">${fm.peg != null ? fm.peg.toFixed(2) : '<span class="faint">—</span>'}</td>
+      <td class="right num">${fm.magic_ey != null ? fm.magic_ey.toFixed(1) + "%" : '<span class="faint">—</span>'} / ${fm.magic_roc != null ? fm.magic_roc.toFixed(1) + "%" : '<span class="faint">—</span>'}</td>
+      <td class="right num">${fm.piotroski ? esc(fm.piotroski) : '<span class="faint">—</span>'}</td>
+      <td class="right num" title="${esc(fm.altman_note || "Balance sheet items unavailable from free feed")}"><span class="faint">—</span></td>
+      <td class="right num">${liveDcf != null ? `${fmtMoney(liveDcf)} <span class="${clsSign(dcfDiff)}" style="font-size:12px">(${fmtPct(dcfDiff)})</span>` : '<span class="faint">—</span>'}</td>
+      <td class="right num">${fm.rule_of_40 != null ? fm.rule_of_40.toFixed(1) + "%" : '<span class="faint">—</span>'}</td>
+      <td class="right num">${fm.can_slim ? esc(fm.can_slim) : '<span class="faint">—</span>'}</td>
+    </tr>`;
+  }).join("");
+
+  return `
+    <div class="panel">
+      <div class="panel-head">
+        <div>
+          <h2 class="panel-title">Classic Company Valuation Formulas (Equities Only)</h2>
+          <div class="muted" style="font-size:12px">Missing figures are shown as <code>—</code> and never fabricated or guessed. Adjust DCF inputs below to recalculate live without reload.</div>
+        </div>
+      </div>
+      <div class="controls-row">
+        <label class="faint" style="font-size:12px">Discount Rate (%):</label>
+        <input type="number" id="dcfDiscount" step="0.5" min="4" max="25" value="${STATE.dcfInputs.discount}" style="width:76px">
+        <label class="faint" style="font-size:12px">Growth Cap (%):</label>
+        <input type="number" id="dcfGrowthCap" step="1" min="0" max="35" value="${STATE.dcfInputs.growthCap}" style="width:76px">
+        <label class="faint" style="font-size:12px">Terminal Growth (%):</label>
+        <input type="number" id="dcfTerminal" step="0.5" min="0" max="6" value="${STATE.dcfInputs.terminal}" style="width:76px">
+      </div>
+      ${STATE.offline || STATE.noExtras
+        ? `<div class="empty-state">Fundamental metrics require Live mode with extras enabled (not <code>--offline</code> or <code>--no-extras</code>).</div>`
+        : `<div class="table-wrap"><table>
+          <thead><tr>
+            <th>Stock</th><th class="right">Price</th><th class="right">Graham #</th><th class="right">PEG</th>
+            <th class="right">Magic (EY/ROC)</th><th class="right">Piotroski</th><th class="right">Altman Z</th>
+            <th class="right">Simple DCF</th><th class="right">Rule of 40</th><th class="right">CAN SLIM</th>
+          </tr></thead>
+          <tbody>${rows || `<tr><td colspan="10" class="muted">No individual equity stocks in current portfolio (ETFs &amp; Crypto excluded).</td></tr>`}</tbody>
+        </table></div>`}
+    </div>
+
+    <div class="panel">
+      <h3 class="panel-title" style="margin-bottom:10px">Formula Legend — Who Wrote Each, How to Read It, and Where It Misleads</h3>
+      <div class="limits-grid" style="font-size:12px">
+        <div>
+          <p><strong>Graham Number (Benjamin Graham):</strong> <code>√(22.5 × EPS × BVPS)</code>. Value ceiling for defensive stocks. <em>Misleads on:</em> asset-light tech companies with low book value or negative earnings.</p>
+          <p><strong>PEG Ratio (Peter Lynch):</strong> P/E divided by annual earnings growth %. Around 1.0 was Lynch's classic yardstick. <em>Misleads on:</em> cyclical earnings spikes or temporarily depressed profits.</p>
+          <p><strong>Magic Formula (Joel Greenblatt):</strong> Pairs Earnings Yield (EBITDA/EV proxy) with Return on Capital (ROE/ROA proxy). <em>Misleads on:</em> financials, utilities, or peak-cycle earnings.</p>
+          <p><strong>Piotroski F-Score (Joseph Piotroski):</strong> 9-point financial health checklist; shown here as <code>passed/available</code> from free summary fields. <em>Misleads when:</em> year-over-year delta fields aren't in the feed.</p>
+        </div>
+        <div>
+          <p><strong>Altman Z-Score (Edward Altman):</strong> Bankruptcy distance formula using working capital &amp; retained earnings. Shown as <code>—</code> because the free Yahoo summary feed omits full balance sheet lines — we never fabricate inputs.</p>
+          <p><strong>Simple 5-Year DCF (John Burr Williams):</strong> Discounts 5 years of Free Cash Flow per share + terminal value using your inputs above. <em>Misleads when:</em> FCF is volatile or small changes in discount rate swing the estimate wildly.</p>
+          <p><strong>Rule of 40 (SaaS / Brad Feld):</strong> Revenue Growth % + FCF (or Operating) Margin %. ≥40% is a classic software benchmark. <em>Misleads on:</em> hardware, retail, or capital-intensive industries.</p>
+          <p><strong>CAN SLIM (William O'Neil):</strong> Growth &amp; momentum checklist (quarterly EPS ≥20%, rev growth ≥15%, within 15% of 52W high, ROE ≥17%, institutional ownership). <em>Misleads in:</em> late-cycle momentum reversals.</p>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// ============================================================================
+// TAB 11: 🎮 STRATEGY LAB (PAPER TRADING)
+// ============================================================================
+function renderStrategyLab(pf) {
+  const lab = STATE.strategyLab || { initial_cash: 25000, cash: 25000, positions: [], history: [], trades: [], last_rebalance: null, rules: {} };
+  const rules = lab.rules || {};
+  let posVal = 0;
+  const posRows = (lab.positions || []).map(p => {
+    const q = STATE.quotes[p.symbol];
+    const curP = q?.price ?? p.entry_price;
+    const val = p.shares * curP;
+    const pnl = val - (p.shares * p.entry_price);
+    posVal += val;
+    return `<tr>
+      <td><button class="sym-link" data-chart="${esc(p.symbol)}">${esc(p.symbol)}</button></td>
+      <td class="right num">${fmtQty(p.shares)}</td>
+      <td class="right num">${fmtMoney(p.entry_price)}</td>
+      <td class="right num">${fmtMoney(curP)}</td>
+      <td class="right num strong">${fmtMoney(val)}</td>
+      <td class="right num ${clsSign(pnl)}">${fmtMoney(pnl, true)}</td>
+      <td class="muted" style="white-space:normal">${esc(p.reason || "")}</td>
+    </tr>`;
+  }).join("");
+
+  const paperTotal = (lab.cash || 0) + posVal;
+  const paperPnl = paperTotal - (lab.initial_cash || 25000);
+  const paperPct = (lab.initial_cash || 25000) > 0 ? (paperPnl / lab.initial_cash * 100) : 0;
+
+  const tradeRows = (lab.trades || []).slice().reverse().slice(0, 20).map(t => `<tr>
+    <td class="num faint">${esc(t.date)}</td>
+    <td><span class="badge ${t.action === "BUY" ? "pos" : "neg"}">${esc(t.action)}</span></td>
+    <td class="strong">${esc(t.symbol)}</td>
+    <td class="right num">${fmtQty(t.shares)}</td>
+    <td class="right num">${fmtMoney(t.price)}</td>
+    <td class="muted" style="white-space:normal">${esc(t.reason)}</td>
+  </tr>`).join("");
+
+  return `
+    <div class="banner"><div><strong>Paper Trading Sandbox — Real Prices, Fake Money:</strong> Follows the transparent rule file <code>strategy_rules.json</code>. Automated paper rules <strong>can and do lose money</strong>; this is strictly an educational sandbox, never trading advice.</div></div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <div>
+          <h2 class="panel-title">${esc(rules.name || "Equal-Weight Top-Momentum Rebalancer")}</h2>
+          <div class="muted" style="font-size:12px">${esc(rules.selection_rule || "Ranks portfolio holdings by 20-day return; allocates equally across top 5 positive-momentum holdings.")}</div>
+        </div>
+        <div class="controls-row" style="margin-bottom:0">
+          <label class="faint" style="font-size:12px">Virtual Cash ($):</label>
+          <input type="number" id="labCashInput" value="${lab.initial_cash || 25000}" step="5000" style="width:110px">
+          <button class="btn primary sm" id="btnRunRebalance">Run Daily Rebalance</button>
+          <button class="btn sm danger" id="btnResetLab">Reset</button>
+        </div>
+      </div>
+
+      <div class="totals-strip" style="margin-bottom:14px">
+        <div class="strip-card"><div class="label-cap">Paper Value</div><div class="strip-val num">${fmtMoney(paperTotal)}</div></div>
+        <div class="strip-card"><div class="label-cap">Virtual Cash</div><div class="strip-val num">${fmtMoney(lab.cash || 0)}</div></div>
+        <div class="strip-card"><div class="label-cap">Paper Gain / Loss</div><div class="strip-val num ${clsSign(paperPnl)}">${fmtMoney(paperPnl, true)} (${fmtPct(paperPct)})</div></div>
+        <div class="strip-card"><div class="label-cap">Last Rebalance</div><div class="strip-val" style="font-size:16px">${esc(lab.last_rebalance || "Never")}</div></div>
+      </div>
+
+      <div id="labChartBox" class="chart-svg-box" style="margin-bottom:14px"></div>
+
+      <h3 class="panel-title" style="margin-bottom:8px">Paper Positions</h3>
+      ${posRows ? `<div class="table-wrap" style="margin-bottom:16px"><table>
+        <thead><tr><th>Symbol</th><th class="right">Shares</th><th class="right">Entry</th><th class="right">Current</th><th class="right">Value</th><th class="right">P&amp;L</th><th>Written Rule Reason</th></tr></thead>
+        <tbody>${posRows}</tbody>
+      </table></div>` : `<div class="empty-state" style="margin-bottom:16px">No paper positions yet. Click <strong>Run Daily Rebalance</strong> in Live mode to evaluate the written rule against current 20-day prices.</div>`}
+
+      <h3 class="panel-title" style="margin-bottom:8px">Trade Log</h3>
+      ${tradeRows ? `<div class="table-wrap"><table>
+        <thead><tr><th>Date</th><th>Action</th><th>Symbol</th><th class="right">Shares</th><th class="right">Price</th><th>Reason</th></tr></thead>
+        <tbody>${tradeRows}</tbody>
+      </table></div>` : `<div class="empty-state">No paper trades logged yet. Every simulated trade records the exact rule condition that triggered it.</div>`}
+    </div>
+  `;
+}
+
+// ============================================================================
+// TAB 12: ⚠️ LAGGARDS
+// ============================================================================
+function renderLaggards(pf) {
+  const down = pf.holdings.filter(h => h.profit < 0).sort((a, b) => b.value - a.value);
+  const totalHeld = down.reduce((s, h) => s + h.value, 0);
+  const totalLoss = down.reduce((s, h) => s + h.profit, 0);
+
+  const rows = down.map(h => {
+    const ex = STATE.extras[h.symbol] || {};
+    const high52 = ex.fifty_two_week_high || h.high52;
+    const fromHigh = (high52 && high52 > 0) ? ((h.price - high52) / high52 * 100) : null;
+    return `<tr>
+      <td><button class="sym-link" data-chart="${esc(h.symbol)}">${esc(h.symbol)}</button><span class="sym-name">${esc(h.name)}</span></td>
+      <td class="muted">${esc(ex.sector || h.asset_type)}</td>
+      <td class="right num muted">${fmtMoney(h.cost)}</td>
+      <td class="right num strong">${fmtMoney(h.value)}</td>
+      <td class="right num neg">${fmtMoney(h.profit, true)}</td>
+      <td class="right num neg">${fmtPct(h.profitPct)}</td>
+      <td class="right num muted">${high52 ? `${fmtPct(fromHigh)} <span class="faint">(${fmtMoney(high52)})</span>` : "—"}</td>
+    </tr>`;
+  }).join("");
+
+  return `
+    <div class="banner info"><div><strong>Sorted by DOLLARS still held</strong> — a deliberate counter to anchoring on percent loss. A $15,000 position down 8% matters far more to your wealth than a $300 position down 40%.</div></div>
+    <div class="totals-strip">
+      <div class="strip-card"><div class="label-cap">Underwater Holdings</div><div class="strip-val num">${down.length}</div></div>
+      <div class="strip-card"><div class="label-cap">Dollars Currently Held</div><div class="strip-val num">${fmtMoney(totalHeld)}</div></div>
+      <div class="strip-card"><div class="label-cap">Combined Paper Loss</div><div class="strip-val num neg">${fmtMoney(totalLoss, true)}</div></div>
+    </div>
+    <div class="panel">
+      ${rows ? `<div class="table-wrap"><table>
+        <thead><tr><th>Holding</th><th>Sector / Type</th><th class="right">What You Paid</th><th class="right">Worth Today</th><th class="right">Loss ($)</th><th class="right">Loss (%)</th><th class="right">vs 52W High</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table></div>` : `<div class="empty-state">Every holding in your portfolio is currently at or above what you paid.</div>`}
+    </div>
+  `;
+}
+
+// ============================================================================
+// TAB 13: 🏁 GOALS (PART 2 UPGRADES #4 & #7)
+// ============================================================================
+function monthsToTarget(startVal, target, monthlyContrib, annualRatePct) {
+  if (startVal >= target) return 0;
+  const r = annualRatePct / 100 / 12;
+  let v = startVal;
+  for (let m = 1; m <= 600; m++) {
+    v = v * (1 + r) + monthlyContrib;
+    if (v >= target) return m;
+  }
+  return null;
+}
+
+function renderGoals(pf) {
+  const g = STATE.goals || { milestones: [150000, 250000, 500000, 1000000], monthly_contribution: 1500, bear_rate: 4, base_rate: 8, bull_rate: 12, yearly_goal_pct: 10 };
+  const milestones = g.milestones || [150000, 250000, 500000, 1000000];
+  const mc = Number(g.monthly_contribution || 0);
+  const bear = Number(g.bear_rate ?? 4), base = Number(g.base_rate ?? 8), bull = Number(g.bull_rate ?? 12);
+  const yrGoalPct = Number(g.yearly_goal_pct ?? 10);
+
+  const fmtEta = m => {
+    if (m === 0) return `<span class="pos">Reached</span>`;
+    if (m == null) return "50+ yrs";
+    const yrs = Math.floor(m / 12), rem = m % 12;
+    const d = new Date(); d.setMonth(d.getMonth() + m);
+    return `${yrs ? yrs + "y " : ""}${rem}m <span class="faint">(${d.getFullYear()})</span>`;
+  };
+
+  const rows = milestones.map(ms => {
+    const pct = ms > 0 ? Math.min(100, pf.totalWorth / ms * 100) : 0;
+    const mBear = monthsToTarget(pf.totalWorth, ms, mc, bear);
+    const mBase = monthsToTarget(pf.totalWorth, ms, mc, base);
+    const mBull = monthsToTarget(pf.totalWorth, ms, mc, bull);
+    // Required monthly contribution to reach in 5 years at base rate
+    const r = base / 100 / 12, n = 60;
+    const fvCur = pf.totalWorth * Math.pow(1 + r, n);
+    const needed5y = fvCur >= ms ? 0 : (r > 0 ? (ms - fvCur) * r / (Math.pow(1 + r, n) - 1) : (ms - pf.totalWorth) / n);
+    return `<tr>
+      <td class="num strong">${fmtMoney(ms)}</td>
+      <td><div style="display:flex;align-items:center;gap:8px"><div class="bar-track" style="width:110px"><div class="bar-fill acc-bg" style="width:${pct.toFixed(1)}%"></div></div><span class="num muted">${pct.toFixed(1)}%</span></div></td>
+      <td class="right num">${fmtEta(mBear)}</td>
+      <td class="right num strong">${fmtEta(mBase)}</td>
+      <td class="right num">${fmtEta(mBull)}</td>
+      <td class="right num muted">${needed5y === 0 ? "On pace" : fmtMoney(needed5y) + "/mo"}</td>
+    </tr>`;
+  }).join("");
+
+  return `
+    <div class="banner info"><div><strong>Your assumptions, not a forecast.</strong> Every projection below is pure compound math driven strictly by the return rates and monthly contribution you enter. Markets do not move in straight lines.</div></div>
+
+    <div class="panel">
+      <div class="panel-head"><h2 class="panel-title">Your Return Bands &amp; Contribution Inputs</h2></div>
+      <div class="controls-row">
+        <label class="faint" style="font-size:12px">Monthly Contrib ($):</label>
+        <input type="number" id="gContrib" value="${mc}" step="100" style="width:105px">
+        <label class="faint" style="font-size:12px">Bad Year (%):</label>
+        <input type="number" id="gBear" value="${bear}" step="0.5" style="width:74px">
+        <label class="faint" style="font-size:12px">Normal Year (%):</label>
+        <input type="number" id="gBase" value="${base}" step="0.5" style="width:74px">
+        <label class="faint" style="font-size:12px">Good Year (%):</label>
+        <input type="number" id="gBull" value="${bull}" step="0.5" style="width:74px">
+        <label class="faint" style="font-size:12px">This Year Goal (%):</label>
+        <input type="number" id="gYrPct" value="${yrGoalPct}" step="1" style="width:74px">
+        <button class="btn primary sm" id="btnSaveGoals">Recalculate</button>
+      </div>
+      <div class="table-wrap" style="margin-top:12px"><table>
+        <thead><tr><th>Milestone</th><th>Progress</th><th class="right">Bear (${bear}%)</th><th class="right">Base (${base}%)</th><th class="right">Bull (${bull}%)</th><th class="right">Base Needed for 5Y</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="panel">
+        <div class="panel-head"><h3 class="panel-title">Milestone Trajectory (Normal-Year Assumption)</h3></div>
+        <div id="goalsLongChart" class="chart-svg-box"></div>
+        <div class="footnote">Projected path from today's worth using your normal-year return band + monthly contribution.</div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3 class="panel-title">This Year's Close-Up (${new Date().getFullYear()})</h3></div>
+        <div id="goalsYearChart" class="chart-svg-box"></div>
+        <div class="footnote">Compares this year's target pace (+${yrGoalPct}% + contributions), your saved actual history, and the pace required from today to year-end.</div>
+      </div>
+    </div>
+  `;
+}
+
+// ============================================================================
+// TAB 14: 🔒 LIMITS & PRIVACY AUDIT
+// ============================================================================
+function renderLimits() {
+  return `
+    <div class="grid-2">
+      <div class="panel">
+        <h2 class="panel-title" style="margin-bottom:10px">What Leaves Your Computer / Browser</h2>
+        <p class="muted" style="margin-top:0">Exact network audit — every outbound call in <code>tracker.py</code> lives in exactly two functions (<code>fetch_yahoo_chart_quotes</code> and <code>fetch_yahoo_extras</code>).</p>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Host</th><th>Function</th><th>Parameters Sent</th></tr></thead>
+          <tbody>
+            <tr><td><code>query1.finance.yahoo.com</code></td><td><code>fetch_yahoo_chart_quotes</code></td><td style="white-space:normal">Ticker symbols, range, interval, includePrePost ONLY (batched)</td></tr>
+            <tr><td><code>fc.yahoo.com</code></td><td><code>fetch_yahoo_extras</code></td><td style="white-space:normal">No parameters (one-time session cookie handshake; skipped with <code>--no-extras</code>)</td></tr>
+            <tr><td><code>query2.finance.yahoo.com</code></td><td><code>fetch_yahoo_extras</code></td><td style="white-space:normal">Ticker symbol + session crumb for sector, earnings, ratings, fundamentals (cached 24h)</td></tr>
+            <tr><td><code>feeds.finance.yahoo.com</code></td><td><code>fetch_yahoo_extras</code></td><td style="white-space:normal">Ticker symbol only for RSS headlines (skipped with <code>--no-extras</code>)</td></tr>
+          </tbody>
+        </table></div>
+        <div class="footnote">
+          <strong>NEVER sent anywhere:</strong> share counts, dollar balances, cost basis, profit/loss, account names, account numbers, broker names, owner names, cash balances, or CSV files.<br><br>
+          <strong>What Yahoo can still infer:</strong> your IP address (or Railway server IP in cloud mode) and which ticker symbols you look up (including watchlist tickers) — roughly revealing what you follow, though never how much you own.<br><br>
+          <strong>Verify locally yourself:</strong> Run <code>lsof -i :8787</code> (macOS/Linux) — you will see <code>127.0.0.1:8787</code> and never <code>0.0.0.0</code>. Run <code>python3 tracker.py --offline</code> for zero outbound network calls.
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2 class="panel-title" style="margin-bottom:10px">Honest Limits (Read Before Relying on This)</h2>
+        <ul style="margin:0;padding-left:18px;color:var(--muted);line-height:1.6">
+          <li><strong>Not investment advice:</strong> Reports numbers and your own levels only. Nothing ranked is a recommendation to buy or sell.</li>
+          <li><strong>Not tax software:</strong> No IRS adjusted cost basis, wash-sale rules, or tax-lot accounting. Book values come from your broker CSVs.</li>
+          <li><strong>Does not auto-sync:</strong> CSV files are snapshots. Trades at Merrill Edge, Schwab, IBKR, or Robinhood are invisible until you re-export or add a post-export correction.</li>
+          <li><strong>No broker connection:</strong> Never accesses your brokerage credentials, cannot place trades, and never modifies your original CSV files.</li>
+          <li><strong>Free unofficial price feed:</strong> Yahoo Finance has no SLA. Quotes may be delayed, wrong, or unavailable; when it fails, stale or CSV prices are labelled explicitly. Review Yahoo's terms for your own personal use.</li>
+          <li><strong>Dividends &amp; splits:</strong> Only reflected if present in your broker CSV export. Backtests show price return only.</li>
+          <li><strong>Alerts require open tab:</strong> Not a push notification service.</li>
+          <li><strong>Your broker is the system of record:</strong> If this dashboard disagrees with ml.com, Schwab, IBKR, or Robinhood, the broker always wins.</li>
+        </ul>
+      </div>
+    </div>
+  `;
+}
+
+// ============================================================================
+// MAIN RENDER DISPATCH & EVENT BINDING
+// ============================================================================
+function renderApp() {
+  const pf = computePortfolio();
+  renderGlobalChrome(pf);
+
+  const main = document.getElementById("tabContent");
+  switch (STATE.tab) {
+    case "dashboard": main.innerHTML = renderDashboard(pf); break;
+    case "list": main.innerHTML = renderList(pf); break;
+    case "cards": main.innerHTML = renderCards(pf); break;
+    case "accounts": main.innerHTML = renderAccounts(pf); break;
+    case "watchlist": main.innerHTML = renderWatchlist(); break;
+    case "alerts": main.innerHTML = renderAlerts(pf); break;
+    case "catalysts": main.innerHTML = renderCatalysts(pf); break;
+    case "health": main.innerHTML = renderHealth(pf); break;
+    case "analytics": main.innerHTML = renderAnalytics(pf); break;
+    case "formulas": main.innerHTML = renderFormulas(pf); break;
+    case "strategy": main.innerHTML = renderStrategyLab(pf); break;
+    case "laggards": main.innerHTML = renderLaggards(pf); break;
+    case "goals": main.innerHTML = renderGoals(pf); break;
+    case "limits": main.innerHTML = renderLimits(); break;
+    default: main.innerHTML = renderDashboard(pf);
+  }
+
+  // Draw SVG charts that require mounted containers
+  if (STATE.tab === "dashboard") {
+    const el = document.getElementById("dashNetWorthChart");
+    if (el) {
+      const pts = (STATE.history || []).map(h => ({ x: Date.parse(h.date + "T12:00:00Z") / 1000, y: h.value }));
+      renderLineChartSVG(el, [{ label: "Net Worth", color: "#2F7BF6", points: pts }], {
+        height: 205,
+        emptyText: "Net worth history records one dot each day you run the tracker.",
+      });
+    }
+  } else if (STATE.tab === "strategy") {
+    const el = document.getElementById("labChartBox");
+    if (el) {
+      const pts = (STATE.strategyLab.history || []).map(h => ({ x: Date.parse(h.date + "T12:00:00Z") / 1000, y: h.value }));
+      renderLineChartSVG(el, [{ label: "Paper Portfolio", color: "#3FD07A", points: pts }], {
+        height: 190,
+        emptyText: "Run Daily Rebalance to begin recording the paper portfolio curve.",
+      });
+    }
+  } else if (STATE.tab === "goals") {
+    const g = STATE.goals || {};
+    const mc = Number(g.monthly_contribution || 0);
+    const base = Number(g.base_rate ?? 8);
+    const yrGoalPct = Number(g.yearly_goal_pct ?? 10);
+    const longEl = document.getElementById("goalsLongChart");
+    if (longEl) {
+      const now = new Date();
+      const basePts = [], bullPts = [], bearPts = [];
+      let vBase = pf.totalWorth, vBull = pf.totalWorth, vBear = pf.totalWorth;
+      const rBase = base / 100 / 12, rBull = (g.bull_rate ?? 12) / 100 / 12, rBear = (g.bear_rate ?? 4) / 100 / 12;
+      for (let m = 0; m <= 120; m += 3) {
+        const ts = new Date(now.getFullYear(), now.getMonth() + m, 1).getTime() / 1000;
+        basePts.push({ x: ts, y: vBase }); bullPts.push({ x: ts, y: vBull }); bearPts.push({ x: ts, y: vBear });
+        for (let k = 0; k < 3; k++) {
+          vBase = vBase * (1 + rBase) + mc;
+          vBull = vBull * (1 + rBull) + mc;
+          vBear = vBear * (1 + rBear) + mc;
+        }
+      }
+      renderLineChartSVG(longEl, [
+        { label: `Bull (${g.bull_rate ?? 12}%)`, color: "#3FD07A", points: bullPts, dashed: true },
+        { label: `Base (${base}%)`, color: "#2F7BF6", points: basePts },
+        { label: `Bear (${g.bear_rate ?? 4}%)`, color: "#E3B341", points: bearPts, dashed: true },
+      ], { height: 210 });
+    }
+    const yrEl = document.getElementById("goalsYearChart");
+    if (yrEl) {
+      const yr = new Date().getFullYear();
+      const jan1 = new Date(yr, 0, 1).getTime() / 1000;
+      const dec31 = new Date(yr, 11, 31).getTime() / 1000;
+      const nowTs = Date.now() / 1000;
+      const histThisYear = (STATE.history || []).filter(h => h.date.startsWith(String(yr)));
+      const startVal = histThisYear.length ? histThisYear[0].value : pf.totalWorth;
+      const targetEnd = startVal * (1 + yrGoalPct / 100) + mc * 12;
+      const goalLine = [{ x: jan1, y: startVal }, { x: dec31, y: targetEnd }];
+      const actualLine = histThisYear.length
+        ? histThisYear.map(h => ({ x: Date.parse(h.date + "T12:00:00Z") / 1000, y: h.value }))
+        : [{ x: nowTs, y: pf.totalWorth }];
+      const paceLine = [{ x: nowTs, y: pf.totalWorth }, { x: dec31, y: targetEnd }];
+      renderLineChartSVG(yrEl, [
+        { label: `${yr} Goal Path`, color: "#6E7B8A", points: goalLine, dashed: true },
+        { label: "Actual Saved", color: "#3FD07A", points: actualLine, width: 2.5 },
+        { label: "Needed Pace", color: "#2F7BF6", points: paceLine, dashed: true },
+      ], { height: 210 });
+    }
+  }
+
+  bindDynamicHandlers(pf);
+}
+
+function bindDynamicHandlers(pf) {
+  // Chart modal triggers
+  document.querySelectorAll("[data-chart]").forEach(el => {
+    el.onclick = () => openChartModal(el.dataset.chart, []);
+  });
+  document.querySelectorAll("[data-compare-acct]").forEach(el => {
+    el.onclick = ev => { ev.stopPropagation(); openChartModal("ACCT::" + el.dataset.compareAcct, ["SPY"]); };
+  });
+  document.querySelectorAll("[data-goto]").forEach(el => {
+    el.onclick = () => switchTab(el.dataset.goto);
+  });
+  document.querySelectorAll("[data-maderange]").forEach(el => {
+    el.onclick = () => { STATE.madeRange = el.dataset.maderange; lsSet("madeRange", STATE.madeRange); renderApp(); };
+  });
+
+  // List/Cards filters
+  const searchEl = document.getElementById("filterSearch");
+  if (searchEl) {
+    searchEl.oninput = () => {
+      STATE.filters.search = searchEl.value;
+      lsSet("filters", STATE.filters);
+      renderApp();
+      const restored = document.getElementById("filterSearch");
+      if (restored) { restored.focus(); restored.setSelectionRange(restored.value.length, restored.value.length); }
+    };
+  }
+  document.querySelectorAll("[data-fbroker]").forEach(el => { el.onclick = () => { STATE.filters.broker = el.dataset.fbroker; lsSet("filters", STATE.filters); renderApp(); }; });
+  document.querySelectorAll("[data-fowner]").forEach(el => { el.onclick = () => { STATE.filters.owner = el.dataset.fowner; lsSet("filters", STATE.filters); renderApp(); }; });
+  document.querySelectorAll("[data-ftype]").forEach(el => { el.onclick = () => { STATE.filters.type = el.dataset.ftype; lsSet("filters", STATE.filters); renderApp(); }; });
+  document.querySelectorAll("[data-sort]").forEach(el => {
+    el.onclick = () => {
+      const k = el.dataset.sort;
+      if (STATE.filters.sortKey === k) STATE.filters.sortDir *= -1;
+      else { STATE.filters.sortKey = k; STATE.filters.sortDir = k === "symbol" ? 1 : -1; }
+      lsSet("filters", STATE.filters);
+      renderApp();
+    };
+  });
+  document.querySelectorAll("[data-expand]").forEach(el => {
+    el.onclick = () => { STATE.expandedSymbols[el.dataset.expand] = !STATE.expandedSymbols[el.dataset.expand]; renderApp(); };
+  });
+
+  // Accounts collapse/expand
+  document.querySelectorAll("[data-toggle-acct]").forEach(el => {
+    el.onclick = () => { STATE.collapsedAccounts[el.dataset.toggleAcct] = !STATE.collapsedAccounts[el.dataset.toggleAcct]; renderApp(); };
+  });
+  const expAll = document.getElementById("btnExpandAllAcct");
+  if (expAll) expAll.onclick = () => { STATE.collapsedAccounts = {}; renderApp(); };
+  const colAll = document.getElementById("btnCollapseAllAcct");
+  if (colAll) colAll.onclick = () => { pf.accounts.forEach(a => STATE.collapsedAccounts[a.account_id] = true); renderApp(); };
+
+  // Watchlist add/remove
+  const btnAddWatch = document.getElementById("btnAddWatch");
+  if (btnAddWatch) {
+    btnAddWatch.onclick = async () => {
+      const sym = normSymJS(document.getElementById("wlSym").value);
+      const group = (document.getElementById("wlGroup").value || "General").trim();
+      if (!sym) return;
+      if (!STATE.watchlist.some(w => w.symbol === sym)) {
+        STATE.watchlist.push({ symbol: sym, group, added: new Date().toISOString().slice(0,10) });
+        await persistStateKey("watchlist", STATE.watchlist);
+        await refreshQuotes();
+      }
+      renderApp();
+    };
+  }
+  document.querySelectorAll("[data-rm-watch]").forEach(el => {
+    el.onclick = async () => {
+      STATE.watchlist = STATE.watchlist.filter(w => w.symbol !== el.dataset.rmWatch);
+      await persistStateKey("watchlist", STATE.watchlist);
+      renderApp();
+    };
+  });
+
+  // Alerts & Ladder
+  const btnAddAlert = document.getElementById("btnAddAlert");
+  if (btnAddAlert) {
+    btnAddAlert.onclick = async () => {
+      const sym = normSymJS(document.getElementById("alSym").value);
+      const dir = document.getElementById("alDir").value;
+      const target = Number(document.getElementById("alTarget").value);
+      if (!sym || !(target > 0)) return;
+      STATE.alerts.push({ id: "al-" + Date.now(), symbol: sym, direction: dir, target, hit_at: null });
+      await persistStateKey("alerts", STATE.alerts);
+      if (window.Notification && Notification.permission === "default") Notification.requestPermission().catch(() => {});
+      await refreshQuotes();
+      renderApp();
+    };
+  }
+  document.querySelectorAll("[data-rm-alert]").forEach(el => {
+    el.onclick = async () => {
+      STATE.alerts = STATE.alerts.filter(a => a.id !== el.dataset.rmAlert);
+      await persistStateKey("alerts", STATE.alerts);
+      renderApp();
+    };
+  });
+  const btnAddLadder = document.getElementById("btnAddLadder");
+  if (btnAddLadder) {
+    btnAddLadder.onclick = async () => {
+      const sym = normSymJS(document.getElementById("ladSym").value);
+      const price = Number(document.getElementById("ladPrice").value);
+      const note = document.getElementById("ladNote").value.trim();
+      if (!sym || !(price > 0)) return;
+      if (!STATE.ladder[sym]) STATE.ladder[sym] = [];
+      STATE.ladder[sym].push({ price, note, hit_date: null });
+      await persistStateKey("ladder", STATE.ladder);
+      renderApp();
+    };
+  }
+  document.querySelectorAll("[data-rm-ladder]").forEach(el => {
+    el.onclick = async () => {
+      const [sym, idx] = el.dataset.rmLadder.split("::");
+      if (STATE.ladder[sym]) {
+        STATE.ladder[sym].splice(Number(idx), 1);
+        if (!STATE.ladder[sym].length) delete STATE.ladder[sym];
+        await persistStateKey("ladder", STATE.ladder);
+        renderApp();
+      }
+    };
+  });
+
+  // Catalysts custom add/remove
+  const btnAddCat = document.getElementById("btnAddCat");
+  if (btnAddCat) {
+    btnAddCat.onclick = async () => {
+      const date = document.getElementById("catDate").value;
+      const title = document.getElementById("catTitle").value.trim();
+      const detail = document.getElementById("catDetail").value.trim();
+      const impact = document.getElementById("catImpact").value.trim();
+      if (!date || !title) return;
+      STATE.catalystsCustom.push({ id: "cat-" + Date.now(), date, title, detail, impact, source: "User-maintained local schedule" });
+      await persistStateKey("catalystsCustom", STATE.catalystsCustom);
+      renderApp();
+    };
+  }
+  document.querySelectorAll("[data-rm-cat]").forEach(el => {
+    el.onclick = async () => {
+      STATE.catalystsCustom = STATE.catalystsCustom.filter(c => c.id !== el.dataset.rmCat);
+      await persistStateKey("catalystsCustom", STATE.catalystsCustom);
+      renderApp();
+    };
+  });
+
+  // Health savings target
+  const btnSav = document.getElementById("btnSaveHealthTarget");
+  if (btnSav) {
+    btnSav.onclick = async () => {
+      STATE.goals.savings_target = Number(document.getElementById("healthTargetInput").value) || 250000;
+      await persistStateKey("goals", STATE.goals);
+      renderApp();
+    };
+  }
+
+  // Formulas live DCF inputs (no reload!)
+  ["dcfDiscount", "dcfGrowthCap", "dcfTerminal"].forEach(id => {
+    const inp = document.getElementById(id);
+    if (inp) {
+      inp.oninput = () => {
+        STATE.dcfInputs.discount = Number(document.getElementById("dcfDiscount").value) || 10;
+        STATE.dcfInputs.growthCap = Number(document.getElementById("dcfGrowthCap").value) || 15;
+        STATE.dcfInputs.terminal = Number(document.getElementById("dcfTerminal").value) || 3;
+        renderApp();
+        const r = document.getElementById(id); if (r) r.focus();
+      };
+    }
+  });
+
+  // Goals save
+  const btnGoals = document.getElementById("btnSaveGoals");
+  if (btnGoals) {
+    btnGoals.onclick = async () => {
+      STATE.goals.monthly_contribution = Number(document.getElementById("gContrib").value) || 0;
+      STATE.goals.bear_rate = Number(document.getElementById("gBear").value);
+      STATE.goals.base_rate = Number(document.getElementById("gBase").value);
+      STATE.goals.bull_rate = Number(document.getElementById("gBull").value);
+      STATE.goals.yearly_goal_pct = Number(document.getElementById("gYrPct").value);
+      await persistStateKey("goals", STATE.goals);
+      renderApp();
+    };
+  }
+
+  // Strategy Lab
+  const btnReb = document.getElementById("btnRunRebalance");
+  if (btnReb) btnReb.onclick = () => runStrategyRebalance(pf);
+  const btnResetLab = document.getElementById("btnResetLab");
+  if (btnResetLab) {
+    btnResetLab.onclick = async () => {
+      const initCash = Number(document.getElementById("labCashInput")?.value) || 25000;
+      STATE.strategyLab = { ...STATE.strategyLab, initial_cash: initCash, cash: initCash, positions: [], history: [], trades: [], last_rebalance: null };
+      await persistStateKey("strategyLab", STATE.strategyLab);
+      renderApp();
+    };
+  }
+}
+
+async function runStrategyRebalance(pf) {
+  const lab = STATE.strategyLab;
+  const initCash = Number(document.getElementById("labCashInput")?.value) || lab.initial_cash || 25000;
+  if (!lab.positions.length && !lab.trades.length) { lab.initial_cash = initCash; lab.cash = initCash; }
+
+  // Liquidate existing paper positions at current price to compute total equity
+  const today = new Date().toISOString().slice(0, 10);
+  let equity = lab.cash || 0;
+  (lab.positions || []).forEach(p => {
+    const curP = STATE.quotes[p.symbol]?.price ?? p.entry_price;
+    equity += p.shares * curP;
+  });
+
+  // Score holdings by 20-day return from 1mo series
+  const scored = pf.holdings.filter(h => h.asset_type !== "Cash").map(h => {
+    const s = h.series || [];
+    let ret20 = 0;
+    if (s.length >= 2) ret20 = ((s[s.length - 1].c - s[0].c) / s[0].c) * 100;
+    return { symbol: h.symbol, price: h.price, ret20 };
+  }).filter(x => x.price > 0 && x.ret20 > 0).sort((a, b) => b.ret20 - a.ret20).slice(0, 5);
+
+  const newPositions = [];
+  let cashLeft = equity;
+  if (scored.length) {
+    const allocEach = (equity * 0.95) / scored.length;
+    scored.forEach(item => {
+      const shares = Number((allocEach / item.price).toFixed(4));
+      const cost = shares * item.price;
+      cashLeft -= cost;
+      const reason = `Top-5 positive momentum (20d return ${fmtPct(item.ret20)} > 0%)`;
+      newPositions.push({ symbol: item.symbol, shares, entry_price: item.price, reason });
+      lab.trades.push({ date: today, action: "BUY", symbol: item.symbol, shares, price: item.price, reason });
+    });
+  } else {
+    lab.trades.push({ date: today, action: "HOLD", symbol: "CASH", shares: 1, price: equity, reason: "No holdings had positive 20-day momentum; kept 100% virtual cash." });
+  }
+
+  lab.positions = newPositions;
+  lab.cash = Number(Math.max(0, cashLeft).toFixed(2));
+  lab.last_rebalance = today;
+  const pt = { date: today, value: Number(equity.toFixed(2)) };
+  if (lab.history.length && lab.history[lab.history.length - 1].date === today) lab.history[lab.history.length - 1] = pt;
+  else lab.history.push(pt);
+
+  await persistStateKey("strategyLab", lab);
+  renderApp();
+}
+
+// ============================================================================
+// INTERACTIVE CHART MODAL
+// ============================================================================
+async function openChartModal(primary, overlays = []) {
+  STATE.chartModal = { primary, range: "6mo", overlays: [...overlays] };
+  document.getElementById("chartModal").classList.add("open");
+  await updateChartModal();
+}
+
+async function updateChartModal() {
+  const cm = STATE.chartModal;
+  const pf = computePortfolio();
+  const ranges = ["1d","5d","1mo","3mo","6mo","ytd","1y","5y","max"];
+
+  const isAcct = cm.primary.startsWith("ACCT::");
+  const isPort = cm.primary === "PORTFOLIO";
+  const acctObj = isAcct ? pf.accounts.find(a => a.account_id === cm.primary.slice(6)) : null;
+
+  document.getElementById("cmTitle").textContent = isPort ? "Portfolio Backtest" : (acctObj ? `${acctObj.broker} — ${maskText(acctObj.account_name, acctObj.account_type)}` : cm.primary);
+  document.getElementById("cmSubtitle").textContent = STATE.offline ? "Offline mode — historical charts require live Yahoo Finance access" : `Range: ${cm.range.toUpperCase()} · Rebased to 0%`;
+
+  document.getElementById("cmRangeChips").innerHTML = ranges.map(r =>
+    `<button class="chip btn ${cm.range === r ? "active" : ""}" data-cmrange="${r}">${r.toUpperCase()}</button>`
+  ).join("");
+  document.querySelectorAll("[data-cmrange]").forEach(b => {
+    b.onclick = () => { cm.range = b.dataset.cmrange; updateChartModal(); };
+  });
+
+  // Populate compare dropdown
+  const compSel = document.getElementById("cmCompare");
+  const opts = [
+    `<option value="">+ Compare with…</option>`,
+    `<option value="SPY">S&amp;P 500 (SPY)</option>`,
+    `<option value="QQQ">Nasdaq-100 (QQQ)</option>`,
+    `<option value="VTI">Total US Market (VTI)</option>`,
+    `<option value="DIA">Dow Jones (DIA)</option>`,
+    `<option value="PORTFOLIO">My Portfolio (Backtest)</option>`,
+    ...pf.accounts.map(a => `<option value="ACCT::${esc(a.account_id)}">${esc(a.broker)} · ${esc(maskText(a.account_name, a.account_type))}</option>`),
+    ...pf.holdings.map(h => `<option value="${esc(h.symbol)}">${esc(h.symbol)}</option>`),
+  ];
+  compSel.innerHTML = opts.join("");
+  compSel.onchange = () => {
+    if (compSel.value && !cm.overlays.includes(compSel.value) && compSel.value !== cm.primary) {
+      cm.overlays.push(compSel.value);
+      updateChartModal();
+    }
+  };
+
+  if (STATE.offline) {
+    document.getElementById("cmChartBox").innerHTML = `<div class="empty-state">Offline mode is active. Switch to Live mode to fetch historical chart series from Yahoo Finance.</div>`;
+    return;
+  }
+
+  // Gather all ticker symbols needed
+  const items = [cm.primary, ...cm.overlays];
+  const neededSyms = new Set();
+  items.forEach(it => {
+    if (it === "PORTFOLIO") pf.holdings.forEach(h => neededSyms.add(h.symbol));
+    else if (it.startsWith("ACCT::")) {
+      const a = pf.accounts.find(x => x.account_id === it.slice(6));
+      if (a) a.lots.forEach(l => neededSyms.add(l.symbol));
+    } else neededSyms.add(it);
+  });
+
+  document.getElementById("cmChartBox").innerHTML = `<div class="empty-state">Fetching ${cm.range.toUpperCase()} series…</div>`;
+  const resp = await fetch(`/api/chart?symbols=${encodeURIComponent(Array.from(neededSyms).join(","))}&range=${encodeURIComponent(cm.range)}`);
+  const data = await resp.json();
+  const sMap = data.series || {};
+
+  // Build rebased series
+  function buildCompositeSeries(lotsList) {
+    const tsSet = new Set();
+    lotsList.forEach(l => (sMap[l.symbol]?.series || []).forEach(p => tsSet.add(p.t)));
+    const allTs = Array.from(tsSet).sort((a, b) => a - b);
+    if (allTs.length < 2) return [];
+    const lookup = {};
+    lotsList.forEach(l => {
+      const m = new Map();
+      const arr = sMap[l.symbol]?.series || [];
+      arr.forEach(p => m.set(p.t, p.c));
+      lookup[l.symbol] = { map: m, first: arr[0]?.c || l.price || 0, last: arr[0]?.c || l.price || 0 };
+    });
+    const rawPts = allTs.map(t => {
+      let tot = 0;
+      lotsList.forEach(l => {
+        const lk = lookup[l.symbol];
+        if (lk.map.has(t)) lk.last = lk.map.get(t);
+        tot += l.quantity * lk.last;
+      });
+      return { x: t, raw: tot };
+    });
+    const base = rawPts[0]?.raw || 1;
+    return rawPts.map(p => ({ x: p.x, y: ((p.raw - base) / base) * 100, raw: p.raw }));
+  }
+
+  const seriesList = items.map((it, idx) => {
+    let label = it, pts = [];
+    if (it === "PORTFOLIO") {
+      label = "Portfolio (Backtest)";
+      pts = buildCompositeSeries(pf.holdings);
+    } else if (it.startsWith("ACCT::")) {
+      const a = pf.accounts.find(x => x.account_id === it.slice(6));
+      label = a ? `${a.broker} · ${maskText(a.account_name, a.account_type)}` : it;
+      pts = a ? buildCompositeSeries(a.lots) : [];
+    } else {
+      const arr = sMap[it]?.series || [];
+      const base = arr[0]?.c || 1;
+      pts = arr.map(p => ({ x: p.t, y: ((p.c - base) / base) * 100, raw: p.c }));
+    }
+    return { id: it, label, color: CHART_COLORS[idx % CHART_COLORS.length], points: pts };
+  });
+
+  const isMulti = seriesList.length > 1 || isPort || isAcct;
+  const plotSeries = isMulti
+    ? seriesList
+    : [{ ...seriesList[0], points: seriesList[0].points.map(p => ({ x: p.x, y: p.raw })) }];
+
+  document.getElementById("cmLegend").innerHTML = seriesList.map(s => {
+    const last = s.points[s.points.length - 1];
+    const ret = last ? fmtPct(last.y) : "—";
+    const rmBtn = s.id !== cm.primary ? ` <button class="btn sm" data-rm-ov="${esc(s.id)}" style="padding:0 5px">×</button>` : "";
+    return `<span class="chip"><span class="swatch" style="background:${s.color}"></span>${esc(s.label)}: <strong class="num">${ret}</strong>${rmBtn}</span>`;
+  }).join("");
+  document.querySelectorAll("[data-rm-ov]").forEach(b => {
+    b.onclick = () => { cm.overlays = cm.overlays.filter(x => x !== b.dataset.rmOv); updateChartModal(); };
+  });
+
+  renderLineChartSVG(document.getElementById("cmChartBox"), plotSeries, {
+    height: 270,
+    isPct: isMulti,
+    xFormatter: ts => cm.range === "1d" ? new Date(ts * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : new Date(ts * 1000).toISOString().slice(0, 10),
+  });
+
+  // Stats strip for primary ticker
+  if (!isPort && !isAcct && sMap[cm.primary]) {
+    const q = sMap[cm.primary];
+    const pts = q.series || [];
+    const hi = pts.length ? Math.max(...pts.map(p => p.c)) : null;
+    const lo = pts.length ? Math.min(...pts.map(p => p.c)) : null;
+    const hi52 = q.fifty_two_week_high || STATE.quotes[cm.primary]?.fifty_two_week_high || STATE.extras[cm.primary]?.fifty_two_week_high;
+    document.getElementById("cmStats").innerHTML = `
+      <div class="strip-card"><div class="label-cap">Last Price</div><div class="strip-val num">${fmtMoney(q.price)}</div></div>
+      <div class="strip-card"><div class="label-cap">Window High</div><div class="strip-val num">${fmtMoney(hi)}</div></div>
+      <div class="strip-card"><div class="label-cap">Window Low</div><div class="strip-val num">${fmtMoney(lo)}</div></div>
+      <div class="strip-card"><div class="label-cap">52W High</div><div class="strip-val num">${fmtMoney(hi52)}</div></div>
+    `;
+  } else {
+    document.getElementById("cmStats").innerHTML = "";
+  }
+}
+
+// ============================================================================
+// IMPORT CSV & CORRECTIONS MODAL LOGIC
+// ============================================================================
+function renderCorrectionsList() {
+  const box = document.getElementById("corrListBox");
+  if (!STATE.corrections.length) {
+    box.innerHTML = `<div class="empty-state" style="padding:10px">No post-export corrections applied yet.</div>`;
+    return;
+  }
+  box.innerHTML = STATE.corrections.map(c => `
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 8px;border-bottom:1px solid var(--divider);font-size:12px">
+      <div><strong>${esc(c.note)}</strong> <span class="faint">(${esc(c.date)})</span></div>
+      <button class="btn sm danger" data-rm-corr="${esc(c.id)}">×</button>
+    </div>
+  `).join("");
+  box.querySelectorAll("[data-rm-corr]").forEach(btn => {
+    btn.onclick = async () => {
+      STATE.corrections = STATE.corrections.filter(x => x.id !== btn.dataset.rmCorr);
+      await persistStateKey("corrections", STATE.corrections);
+      await recordTodayHistory();
+      renderCorrectionsList();
+      renderApp();
+    };
+  });
+}
+
+async function handleImportedFiles(files) {
+  const hint = document.getElementById("impBrokerHint").value;
+  const replace = document.getElementById("impReplaceMode").checked || STATE.usingDemo;
+  let newLots = replace ? [] : [...STATE.rawLots];
+  let newAcctsMap = {};
+  if (!replace) STATE.rawAccounts.forEach(a => newAcctsMap[a.account_id] = { ...a });
+  let filesAdded = replace ? [] : [...STATE.sourceFiles];
+  let latestAsOf = replace ? null : STATE.asOf;
+  const summaryLines = [];
+
+  for (const file of files) {
+    const text = await file.text();
+    const parsed = parseBrokerCsvClient(text, file.name, hint);
+    newLots.push(...parsed.lots);
+    parsed.lots.forEach(l => {
+      if (!newAcctsMap[l.account_id]) {
+        newAcctsMap[l.account_id] = {
+          account_id: l.account_id, broker: l.broker, account_name: l.account_name,
+          account_type: l.account_type, tax_status: l.tax_status, is_joint: l.is_joint,
+          owners: l.owners, cash: 0,
+        };
+      }
+    });
+    parsed.cash.forEach(c => {
+      if (!newAcctsMap[c.account_id]) {
+        newAcctsMap[c.account_id] = {
+          account_id: c.account_id, broker: c.broker, account_name: c.account_name,
+          account_type: c.account_type, tax_status: c.tax_status, is_joint: c.is_joint,
+          owners: c.owners, cash: c.amount,
+        };
+      } else {
+        newAcctsMap[c.account_id].cash = Number((newAcctsMap[c.account_id].cash + c.amount).toFixed(2));
+      }
+    });
+    if (parsed.as_of && (!latestAsOf || parsed.as_of < latestAsOf)) latestAsOf = parsed.as_of;
+    if (!filesAdded.includes(file.name)) filesAdded.push(file.name);
+    summaryLines.push(`✓ ${file.name} (${parsed.broker}): ${parsed.lots.length} positions, ${parsed.cash.length} cash balances`);
+  }
+
+  STATE.usingDemo = false;
+  STATE.rawLots = newLots;
+  STATE.rawAccounts = Object.values(newAcctsMap);
+  STATE.sourceFiles = filesAdded;
+  STATE.asOf = latestAsOf || new Date().toISOString().slice(0, 10);
+
+  // Save privately in browser localStorage
+  lsSet("custom_portfolio", {
+    rawLots: STATE.rawLots,
+    rawAccounts: STATE.rawAccounts,
+    sourceFiles: STATE.sourceFiles,
+    asOf: STATE.asOf,
+  });
+
+  document.getElementById("impResultLog").innerHTML = summaryLines.map(l => `<div class="pos">${esc(l)}</div>`).join("");
+  await refreshQuotes();
+  await fetchBenchmarksAndExtras();
+  renderApp();
+}
+
+// ============================================================================
+// DATA FETCHING & REFRESH LOOP
+// ============================================================================
+function getAllActiveSymbols() {
+  const s = new Set();
+  const { lots } = applyCorrectionsJS(STATE.rawLots, STATE.rawAccounts, STATE.corrections);
+  lots.forEach(l => s.add(l.symbol));
+  (STATE.watchlist || []).forEach(w => s.add(w.symbol));
+  (STATE.alerts || []).forEach(a => s.add(a.symbol));
+  return Array.from(s);
+}
+
+async function refreshQuotes() {
+  if (STATE.offline) {
+    STATE.lastUpdated = new Date();
+    renderApp();
+    return;
+  }
+  const syms = getAllActiveSymbols();
+  if (!syms.length) return;
+  try {
+    const resp = await fetch(`/api/quotes?symbols=${encodeURIComponent(syms.join(","))}&prepost=${STATE.extHours ? 1 : 0}`);
+    const data = await resp.json();
+    if (data.quotes) {
+      Object.assign(STATE.quotes, data.quotes);
+    }
+    STATE.lastUpdated = new Date();
+    checkAlertsAndLadder();
+    recordTodayHistory();
+    renderApp();
+  } catch (e) {}
+}
+
+async function fetchBenchmarksAndExtras() {
+  if (STATE.offline) return;
+  const pf = computePortfolio();
+  const hSyms = pf.holdings.map(h => h.symbol);
+  const benchList = Array.from(new Set([...hSyms, "SPY", "QQQ", "VTI", "VT"]));
+  try {
+    const [bResp, eResp] = await Promise.all([
+      fetch(`/api/chart?symbols=${encodeURIComponent(benchList.join(","))}&range=1y`),
+      STATE.noExtras ? Promise.resolve(null) : fetch(`/api/extras?symbols=${encodeURIComponent(hSyms.join(","))}`),
+    ]);
+    if (bResp && bResp.ok) {
+      const bData = await bResp.json();
+      STATE.benchSeries = bData.series || {};
+    }
+    if (eResp && eResp.ok) {
+      const eData = await eResp.json();
+      STATE.extras = eData.extras || {};
+    }
+    renderApp();
+  } catch (e) {}
+}
+
+function checkAlertsAndLadder() {
+  const today = new Date().toISOString().slice(0, 10);
+  let ladderChanged = false;
+  Object.entries(STATE.ladder || {}).forEach(([sym, list]) => {
+    const p = STATE.quotes[sym]?.price;
+    if (p == null) return;
+    list.forEach(lv => {
+      if (!lv.hit_date && Math.abs(p - lv.price) / lv.price < 0.005) {
+        lv.hit_date = today;
+        ladderChanged = true;
+      }
+    });
+  });
+  if (ladderChanged) persistStateKey("ladder", STATE.ladder);
+
+  let alertChanged = false;
+  (STATE.alerts || []).forEach(a => {
+    const p = STATE.quotes[a.symbol]?.price;
+    if (p == null || a.hit_at) return;
+    const hit = (a.direction === "above" && p >= a.target) || (a.direction === "below" && p <= a.target);
+    if (hit) {
+      a.hit_at = new Date().toISOString();
+      alertChanged = true;
+      if (window.Notification && Notification.permission === "granted") {
+        new Notification(`Price Alert: ${a.symbol}`, { body: `${a.symbol} reached ${fmtMoney(p)} (target ${fmtMoney(a.target)})` });
+      }
+    }
+  });
+  if (alertChanged) persistStateKey("alerts", STATE.alerts);
+}
+
+async function recordTodayHistory() {
+  const pf = computePortfolio();
+  if (pf.totalWorth <= 0) return;
+  const today = new Date().toISOString().slice(0, 10);
+  const pt = { date: today, value: Number(pf.totalWorth.toFixed(2)), invested: Number(pf.totalInvested.toFixed(2)), cash: Number(pf.totalCash.toFixed(2)), cost: Number(pf.totalCost.toFixed(2)) };
+  if (STATE.history.length && STATE.history[STATE.history.length - 1].date === today) {
+    STATE.history[STATE.history.length - 1] = pt;
+  } else {
+    STATE.history.push(pt);
+  }
+  lsSet("history", STATE.history);
+  if (BOOT.mode === "local") {
+    try {
+      await fetch("/api/history", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(pt) });
+    } catch (e) {}
+  }
+}
+
+function switchTab(tabName) {
+  STATE.tab = tabName;
+  lsSet("tab", tabName);
+  renderApp();
+}
+
+// ============================================================================
+// BOOTSTRAP
+// ============================================================================
+async function init() {
+  // Static control listeners
+  document.querySelectorAll(".tab-btn").forEach(btn => {
+    btn.onclick = () => switchTab(btn.dataset.tab);
+  });
+  document.getElementById("btnOfflineToggle").onclick = async () => {
+    STATE.offline = !STATE.offline;
+    try { await fetch("/api/toggle-offline", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ offline: STATE.offline }) }); } catch (e) {}
+    if (!STATE.offline) { await refreshQuotes(); await fetchBenchmarksAndExtras(); }
+    else renderApp();
+  };
+  document.getElementById("btnMaskToggle").onclick = () => {
+    STATE.maskMode = !STATE.maskMode;
+    localStorage.setItem(LS_PREFIX + "maskMode", STATE.maskMode ? "1" : "0");
+    renderApp();
+  };
+  document.getElementById("btnExtHours").onclick = async () => {
+    STATE.extHours = !STATE.extHours;
+    localStorage.setItem(LS_PREFIX + "extHours", STATE.extHours ? "1" : "0");
+    await refreshQuotes();
+  };
+  document.getElementById("btnRefresh").onclick = async () => {
+    STATE.refreshCountdown = 60;
+    await refreshQuotes();
+  };
+
+  // Chart modal close & overlay button
+  document.getElementById("cmClose").onclick = () => document.getElementById("chartModal").classList.remove("open");
+  document.getElementById("chartModal").onclick = ev => { if (ev.target.id === "chartModal") ev.target.classList.remove("open"); };
+  document.getElementById("cmAddCompare").onclick = () => {
+    const sym = normSymJS(document.getElementById("cmCustomTicker").value);
+    if (sym && !STATE.chartModal.overlays.includes(sym) && sym !== STATE.chartModal.primary) {
+      STATE.chartModal.overlays.push(sym);
+      document.getElementById("cmCustomTicker").value = "";
+      updateChartModal();
+    }
+  };
+
+  // Import modal controls
+  const impModal = document.getElementById("importModal");
+  document.getElementById("btnOpenImport").onclick = () => {
+    document.getElementById("impPrivacyNote").textContent = BOOT.mode === "cloud"
+      ? "Browser-Private Mode: CSVs are parsed & saved strictly in your browser localStorage. Zero holdings data is uploaded to Railway."
+      : "Local Mode: CSVs are parsed locally in your browser; for permanent local file auto-loading, drop CSVs into the holdings/ folder.";
+    renderCorrectionsList();
+    impModal.classList.add("open");
+  };
+  document.getElementById("impClose").onclick = () => impModal.classList.remove("open");
+  impModal.onclick = ev => { if (ev.target.id === "importModal") ev.target.classList.remove("open"); };
+
+  const dz = document.getElementById("impDropzone");
+  const fi = document.getElementById("impFileInput");
+  dz.onclick = () => fi.click();
+  dz.ondragover = ev => { ev.preventDefault(); dz.classList.add("drag"); };
+  dz.ondragleave = () => dz.classList.remove("drag");
+  dz.ondrop = ev => { ev.preventDefault(); dz.classList.remove("drag"); if (ev.dataTransfer.files.length) handleImportedFiles(ev.dataTransfer.files); };
+  fi.onchange = () => { if (fi.files.length) handleImportedFiles(fi.files); fi.value = ""; };
+
+  document.getElementById("btnAddCorrection").onclick = async () => {
+    const inp = document.getElementById("corrTextInput");
+    const statusEl = document.getElementById("corrStatusLog");
+    const parsed = parsePlainCorrectionClient(inp.value);
+    if (!parsed) {
+      statusEl.innerHTML = `<div class="neg">Could not parse that sentence. Try: "Bought 5 NVDA at 135 in Schwab" or "Added $2000 cash to IBKR".</div>`;
+      return;
+    }
+    STATE.corrections.push(parsed);
+    await persistStateKey("corrections", STATE.corrections);
+    inp.value = "";
+    statusEl.innerHTML = `<div class="pos">✓ Applied: ${esc(parsed.note)}</div>`;
+    renderCorrectionsList();
+    await recordTodayHistory();
+    await refreshQuotes();
+    renderApp();
+  };
+
+  document.getElementById("btnUseDemo").onclick = async () => {
+    localStorage.removeItem(LS_PREFIX + "custom_portfolio");
+    location.reload();
+  };
+  document.getElementById("btnClearBrowserData").onclick = () => {
+    Object.keys(localStorage).forEach(k => { if (k.startsWith(LS_PREFIX)) localStorage.removeItem(k); });
+    location.reload();
+  };
+  document.getElementById("btnExportBackup").onclick = () => {
+    const blob = new Blob([JSON.stringify({
+      exported_at: new Date().toISOString(),
+      rawLots: STATE.rawLots, rawAccounts: STATE.rawAccounts, corrections: STATE.corrections,
+      watchlist: STATE.watchlist, alerts: STATE.alerts, ladder: STATE.ladder, goals: STATE.goals,
+      history: STATE.history, catalystsCustom: STATE.catalystsCustom,
+    }, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `us-portfolio-backup-${new Date().toISOString().slice(0,10)}.json`;
+    a.click();
+  };
+
+  // Load initial portfolio from backend (Demo on Cloud; holdings/ or Demo on Local)
+  const resp = await fetch("/api/portfolio");
+  const data = await resp.json();
+
+  STATE.offline = !!data.offline;
+  STATE.noExtras = !!data.no_extras;
+  STATE.recoveryNotices = data.recovery_notices || [];
+
+  // Check if user has browser-local custom portfolio saved
+  const savedCustom = lsGet("custom_portfolio", null);
+  if (savedCustom && savedCustom.rawLots && savedCustom.rawLots.length) {
+    STATE.usingDemo = false;
+    STATE.rawLots = savedCustom.rawLots;
+    STATE.rawAccounts = savedCustom.rawAccounts || [];
+    STATE.sourceFiles = savedCustom.sourceFiles || ["Browser-Local CSV"];
+    STATE.asOf = savedCustom.asOf;
+  } else {
+    STATE.usingDemo = !!data.using_demo;
+    STATE.rawLots = data.lots || [];
+    STATE.rawAccounts = data.accounts || [];
+    STATE.sourceFiles = data.source_files || [];
+    STATE.asOf = data.as_of;
+  }
+
+  const st = data.state || {};
+  const preferLocal = BOOT.mode === "local";
+  STATE.watchlist = preferLocal ? (st.watchlist || []) : lsGet("watchlist", st.watchlist || []);
+  STATE.alerts = preferLocal ? (st.alerts || []) : lsGet("alerts", st.alerts || []);
+  STATE.ladder = preferLocal ? (st.ladder || {}) : lsGet("ladder", st.ladder || {});
+  STATE.goals = preferLocal ? (st.goals || {}) : lsGet("goals", st.goals || {});
+  STATE.catalystsCustom = preferLocal ? (st.catalysts_custom || []) : lsGet("catalystsCustom", st.catalysts_custom || []);
+  STATE.history = preferLocal ? (st.history || []) : lsGet("history", st.history || []);
+  STATE.strategyLab = preferLocal ? (st.strategy_lab || {}) : lsGet("strategyLab", st.strategy_lab || {});
+  STATE.corrections = preferLocal ? (data.corrections || []) : lsGet("corrections", []);
+
+  renderApp();
+  await refreshQuotes();
+  fetchBenchmarksAndExtras();
+
+  // 60-second in-place quote refresh (no page reload; active tab & filters preserved!)
+  setInterval(() => {
+    STATE.refreshCountdown--;
+    if (STATE.refreshCountdown <= 0) {
+      STATE.refreshCountdown = 60;
+      refreshQuotes();
+    }
+    const cd = document.getElementById("lblCountdown");
+    if (cd) cd.textContent = STATE.offline ? "Auto-refresh paused (Offline)" : `Next refresh in ${STATE.refreshCountdown}s`;
+  }, 1000);
+
+  // Local mode tab heartbeat & clean tab-close auto-shutdown
+  if (BOOT.mode === "local") {
+    const beat = () => fetch("/api/heartbeat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ tab_id: TAB_ID }) }).catch(() => {});
+    beat();
+    setInterval(beat, 5000);
+    window.addEventListener("pagehide", () => {
+      if (navigator.sendBeacon) {
+        navigator.sendBeacon("/api/tab-close", JSON.stringify({ tab_id: TAB_ID }));
+      }
+    });
+  }
+}
+
+init();
+})();
+</script>
+</body>
+</html>
